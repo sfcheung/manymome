@@ -57,6 +57,7 @@
 
 merge_mod_levels <- function(...) {
     x <- list(...)
+
     p <- length(x)
     if (p == 1) {
         if (is.list(x[[1]]) && !is.data.frame(x[[1]])) {
@@ -64,6 +65,33 @@ merge_mod_levels <- function(...) {
             p <- length(x)
           }
       }
+
+    # ==== Check Groups ====
+
+    x_gp <- sapply(
+      x,
+      attr,
+      which = "group_number",
+      exact = TRUE
+    )
+    x_gp_label <- sapply(
+      x,
+      attr,
+      which = "group_label",
+      exact = TRUE
+    )
+    if (!is.null(unlist(x_gp))) {
+      if (length(unique(x_gp)) > 1) {
+        stop("Objects to be merged must from the same group.")
+      } else {
+        x_gp <- unname(x_gp[1])
+        x_gp_label <- unname(x_gp_label[1])
+      }
+    } else {
+      x_gp <- NULL
+      x_gp_label <- NULL
+    }
+
     wnames <- paste0("w", seq_len(p))
     names(x) <- wnames
     q <- sapply(x, nrow)
@@ -137,6 +165,8 @@ merge_mod_levels <- function(...) {
     w_type <- sapply(x, attr, which = "w_type")
     names(w_type) <- wnames1
     attr(out2, "w_type") <- w_type
+    attr(out2, "group_number") <- x_gp
+    attr(out2, "group_label") <- x_gp_label
     class(out2) <- c("wlevels", class(out2))
     out2
   }
@@ -145,6 +175,7 @@ merge_mod_levels <- function(...) {
 rbind_mod_levels <- function(
   object
 ) {
+
   # For multigroup models
   # - Merge a list of wlevels objects
   if (length(object) == 1) {
@@ -216,7 +247,18 @@ rbind_mod_levels <- function(
     wlevels_all
   )
   if (is.null(names(object))) {
-    gp_names <- as.character(seq_along(object))
+    gp_names <- sapply(
+      object,
+      attr,
+      which = "group_label",
+      exact = TRUE
+    )
+    gp_numbers <- sapply(
+      object,
+      attr,
+      which = "group_number",
+      exact = TRUE
+    )
   } else {
     gp_names <- names(object)
   }
@@ -229,6 +271,15 @@ rbind_mod_levels <- function(
     SIMPLIFY = FALSE
   )
   out_gp_names <- unname(unlist(out_gp_names))
+  out_gp_nummbers <- mapply(
+    function(x, y) {
+      rep(x, y)
+    },
+    x = gp_numbers,
+    y = nrow_all,
+    SIMPLIFY = FALSE
+  )
+  out_gp_nummbers <- unname(unlist(out_gp_nummbers))
   out_rownames <- mapply(
     function(x, y) {
       paste0(x, " [", y, "]")
@@ -244,7 +295,8 @@ rbind_mod_levels <- function(
   )
   rownames(out) <- unlist(out_rownames)
   attr(out, "wlevels") <- out_wlevels
-  attr(out, "gp_names") <- out_gp_names
+  attr(out, "group_labels") <- out_gp_names
+  attr(out, "group_numbers") <- out_gp_nummbers
   attr(out, "rownames_raw") <- unlist(rownames_all)
   out
 }

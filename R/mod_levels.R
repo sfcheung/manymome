@@ -426,6 +426,21 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
       lavaan.mi = lavaan::lavTech(fit, "ngroups"),
       lm = 1
     )
+    group_numbers <- NULL
+    group_labels <- NULL
+    if (ngroups > 1) {
+      group_numbers <- seq_len(ngroups)
+      group_labels <- lavaan::lavTech(fit, "group_label")
+    }
+    group_label <- NULL
+    if (!is.null(group)) {
+      if (group %in% group_labels) {
+        group_label <- group
+        group <- match(group, group_labels)
+      } else {
+        group_label <- group_labels[group]
+      }
+    }
     mm <- switch(fit_type,
                  lavaan = lav_data_used(fit, drop_list_single_group = FALSE),
                  lavaan.mi = lav_data_used(fit, drop_list_single_group = FALSE),
@@ -532,6 +547,8 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         out <- out[rev(seq_len(nrow(out))), , drop = FALSE]
       }
     attr(out, "wname") <- w
+    attr(out, "group_number") <- group
+    attr(out, "group_label") <- group_label
     return(out)
   }
 
