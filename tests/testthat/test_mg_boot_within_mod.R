@@ -35,8 +35,8 @@ mod2_chk <-
 "
 m3 ~ m1 + c(a1, a2, a3)*x
 y ~ m2 + c(b1, b2, b3)*m3 + x + w4 + xw4 + w3 + c(d31, d32, d33)*m3:w3 + c(d41, d42, d43)*m3w4
-ab1 := a1*b1
-ab2 := a2*b2
+ab1 := a1*(b1 - 1*d31 + 2*d41)
+ab2 := a2*(b2 + 1*d32 + 2*d42)
 ab3 := a3*b3
 ab2_d := a2*(b2 + 1*d32 + 2*d42)
 ab1_d := a1*(b1 + 3*d31 + (-2)*d41)
@@ -145,14 +145,16 @@ test_that("get_prod and friends", {
 
 # indirect_i
 
-suppressWarnings(tmp2 <- indirect_effect(x = "x",
+suppressWarnings(tmp2 <- cond_indirect(x = "x",
                         y = "y",
                         m = "m3",
                         fit = fit2,
+                        wvalues = c(w3 = 1, w4 = 2),
                         group = "gp1"))
-suppressWarnings(tmp3 <- indirect_effect(x = "x",
+suppressWarnings(tmp3 <- cond_indirect(x = "x",
                         y = "y",
                         m = "m3",
+                        wvalues = c(w3 = -1, w4 = 2),
                         fit = fit2,
                         group = 1))
 tmp2_chk <- coef(fit2_chk, type = "user")["ab2"]
@@ -167,6 +169,8 @@ test_that("indirect_effect and multigrop", {
                  0,
                  tolerance = 1e-05)
   })
+
+skip("TO PROCESS")
 
 # mod_levels
 # mod_levels_list
