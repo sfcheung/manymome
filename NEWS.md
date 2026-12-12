@@ -1,3 +1,11 @@
+# manymome 0.3.8.1
+
+## Miscellaneous
+
+- Temporarily disable some tests for
+  SAM, due to an update in `lavaan`
+  (0.3.8.1)
+
 # manymome 0.3.8
 
 ## New Features
