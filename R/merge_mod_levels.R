@@ -167,6 +167,11 @@ merge_mod_levels <- function(...) {
     attr(out2, "w_type") <- w_type
     attr(out2, "group_number") <- x_gp
     attr(out2, "group_label") <- x_gp_label
+    # Allow for different groups
+    # They will be cleared by rbind_mod_levels
+    attr(out2, "group_numbers") <- rep(x_gp, nrow(out2))
+    attr(out2, "group_labels") <- rep(x_gp_label, nrow(out2))
+    attr(out2, "rownames_raw") <- rownames(out2)
     class(out2) <- c("wlevels", class(out2))
     out2
   }
