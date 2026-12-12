@@ -424,12 +424,11 @@ indirect_i <- function(x,
       }
     if (is.null(m) &&
         !is.null(est_vcov) &&
-        !is.null(df_residual) &&
-        ngroups == 1) {
-        # TODO: Add support for multigroup-models
-        est_vcov <- est_vcov_list(est_vcov = est_vcov,
-                                  est = est)
-        if (has_w) {
+        !is.null(df_residual)) {
+        if (ngroups == 1) {
+          est_vcov <- est_vcov_list(est_vcov = est_vcov,
+                                    est = est)
+          if (has_w) {
             # A direct path with some product terms in the y-model
             if (!is.null(wvalues)) {
                 bs_se <- sapply(prods_tmp,
@@ -446,6 +445,29 @@ indirect_i <- function(x,
             bs_se <- sqrt(est_vcov[[y]][x, x])
             bs_df_residual <- unname(df_residual[y])
           }
+        } else {
+          # For multigroup models
+          est_vcov <- est_vcov_list(est_vcov = est_vcov,
+                                    est = est,
+                                    group = group)
+          if (has_w) {
+            # A direct path with some product terms in the y-model
+            if (!is.null(wvalues)) {
+                bs_se <- sapply(prods_tmp,
+                                FUN = cond_se,
+                                est_vcov = est_vcov,
+                                wvalues = wvalues)
+                bs_df_residual <- unname(df_residual[y])
+              } else {
+                bs_se <- sqrt(est_vcov[[y]][x, x])
+                bs_df_residual <- unname(df_residual[y])
+              }
+          } else {
+            # A direct path with no product term in the y-model
+            bs_se <- sqrt(est_vcov[[y]][x, x])
+            bs_df_residual <- unname(df_residual[y])
+          }
+        }
       } else {
         bs_se <- NA
         bs_df_residual <- NA
@@ -512,7 +534,6 @@ indirect_i <- function(x,
                 group_label = group_label,
                 original_se = bs_se,
                 df_residual = bs_df_residual)
-
     class(out) <- "indirect"
     return(out)
   }

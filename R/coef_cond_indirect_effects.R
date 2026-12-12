@@ -78,8 +78,7 @@ coef.cond_indirect_effects <- function(object, ...) {
         names(out) <- tmp
       }
     if (has_wlevels && has_groups) {
-        # TODO:
-        # - Support objects with both wlevels and groups
+        names(out) <- rownames(wlevels)
       }
     out
   }

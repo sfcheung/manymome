@@ -59,6 +59,11 @@ fit2 <- sem(mod2, dat, meanstructure = TRUE, fixed.x = FALSE, se = "none", basel
             group = "gp",
             group.label = c("gp3", "gp1", "gp2"))
 
+fit2_se <- sem(mod2, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE,
+            group = "gp",
+            group.label = c("gp3", "gp1", "gp2"))
+fit2_se_ng <- sem(mod2, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE)
+
 # mod_levels
 # mod_levels_list
 
@@ -88,3 +93,154 @@ test_that("mod_levels: multigroup", {
 })
 
 # Test functions that use mod_levels().
+
+out_mm_1 <- mod_levels_list(
+  "w3", "w4",
+  fit = fit2,
+  merge = TRUE
+)
+
+out_mm_1_gp1 <- mod_levels_list(
+  "w3", "w4",
+  fit = fit2,
+  merge = TRUE,
+  group = 1
+)
+out_mm_1_gp2 <- mod_levels_list(
+  "w3", "w4",
+  fit = fit2,
+  merge = TRUE,
+  group = 2
+)
+out_mm_1_gp3 <- mod_levels_list(
+  "w3", "w4",
+  fit = fit2,
+  merge = TRUE,
+  group = 3
+)
+ns <- as.vector(table(dat$gp)[lavTech(fit2, "group.label")])
+
+tmp <- cbind(
+  out_mm_1_gp1$w3,
+  out_mm_1_gp2$w3,
+  out_mm_1_gp3$w3
+)
+tmp_w3 <- apply(
+  tmp,
+  MARGIN = 1,
+  weighted.mean,
+  w = ns
+)
+expect_equal(
+  tmp_w3,
+  out_mm_1$w3,
+  tolerance = 1e-5
+)
+
+out_mm_1_gpX <- mod_levels_list(
+  "w3", "w4",
+  fit = fit2,
+  merge = TRUE,
+  group = c(1, 2, 3)
+)
+
+expect_equal(
+  out_mm_1_gp1$w4,
+  out_mm_1_gpX[1:4, "w4", drop = TRUE],
+  tolerance = 1e-4,
+  ignore_attr = TRUE
+)
+
+# Test cond_indirect_effects
+
+out_1 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2
+)
+
+expect_equal(
+  nrow(out_1),
+  12
+)
+
+out_2 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = c(3, 1)
+)
+
+out_3 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = c(2, 3)
+)
+
+expect_equal(
+  out_2[1:4, "ind"],
+  out_3[5:8, "ind"],
+  tolerance = 1e-4
+)
+
+# Moderation only
+
+out_ng_1 <- cond_effects(
+  wlevels = c("w3", "w4"),
+  x = "m3",
+  y = "y",
+  fit = fit2_se_ng
+)
+out_1 <- cond_effects(
+  wlevels = c("w3", "w4"),
+  x = "m3",
+  y = "y",
+  fit = fit2_se
+)
+
+expect_output(
+  print(out_1),
+  "[SE]"
+)
+
+out_2 <- cond_effects(
+  wlevels = c("w3", "w4"),
+  x = "m3",
+  y = "y",
+  fit = fit2_se,
+  groups = c(3, 1)
+)
+
+expect_output(
+  print(out_2),
+  "[SE]"
+)
+
+out_2_all <- attr(out_2, "full_output")
+expect_output(
+  print(out_2_all[[1]]),
+  "Standard Error:"
+)
+
+out_ng_1_all <- attr(out_ng_1, "full_output")
+expect_output(
+  print(out_ng_1_all[[1]]),
+  "Standard Error:"
+)
+
+expect_equal(
+  unname(unlist(confint(out_2)[3, ])),
+  unname(confint(out_2_all[[3]])[1, ])
+)
+
+expect_equal(
+  unname(coef(out_2)),
+  unname(sapply(out_2_all, coef))
+)
