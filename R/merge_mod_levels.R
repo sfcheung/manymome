@@ -140,3 +140,111 @@ merge_mod_levels <- function(...) {
     class(out2) <- c("wlevels", class(out2))
     out2
   }
+
+#' @noRd
+rbind_mod_levels <- function(
+  object
+) {
+  # For multigroup models
+  # - Merge a list of wlevels objects
+  if (length(object) == 1) {
+    # The list has only one object. Return it.
+    if (inherits(object, "wlevels")) {
+      return(object)
+    } else if (inherits(object[[1]], "wlevels")) {
+      return(object[[1]])
+    } else {
+      return(object)
+    }
+  }
+  wlevels_all <- lapply(
+    object,
+    attr,
+    which = "wlevels",
+    exact = TRUE
+  )
+  wvars_all <- lapply(
+    object,
+    attr,
+    which = "wvars",
+    exact = TRUE
+  )
+  w_type_all <- lapply(
+    object,
+    attr,
+    which = "w_type",
+    exact = TRUE
+  )
+  rownames_all <- lapply(
+    object,
+    row.names
+  )
+  nrow_all <- lapply(
+    object,
+    nrow
+  )
+  i <- seq_along(object)
+  ii <- combn(i, 2, simplify = FALSE)
+  chk <- TRUE
+  for (jj in ii) {
+    chk <- chk && identical(
+      wlevels_all[[jj[1]]],
+      wlevels_all[[jj[2]]]
+    )
+    chk <- chk && identical(
+      wvars_all[[jj[1]]],
+      wvars_all[[jj[2]]]
+    )
+    chk <- chk && identical(
+      rownames_all[[jj[1]]],
+      rownames_all[[jj[2]]]
+    )
+    chk <- chk && identical(
+      w_type_all[[jj[1]]],
+      w_type_all[[jj[2]]]
+    )
+    chk <- chk && identical(
+      nrow_all[[jj[1]]],
+      nrow_all[[jj[2]]]
+    )
+  }
+  if (isFALSE(chk)) {
+    stop("The mod_levels objects are incompatible. Cannot be stacked.")
+  }
+  out_wlevels <- do.call(
+    rbind,
+    wlevels_all
+  )
+  if (is.null(names(object))) {
+    gp_names <- as.character(seq_along(object))
+  } else {
+    gp_names <- names(object)
+  }
+  out_gp_names <- mapply(
+    function(x, y) {
+      rep(x, y)
+    },
+    x = gp_names,
+    y = nrow_all,
+    SIMPLIFY = FALSE
+  )
+  out_gp_names <- unname(unlist(out_gp_names))
+  out_rownames <- mapply(
+    function(x, y) {
+      paste0(x, " [", y, "]")
+    },
+    x = rownames_all,
+    y = gp_names,
+    SIMPLIFY = FALSE
+  )
+  rownames(out_wlevels) <- NULL
+  out <- do.call(
+    rbind,
+    object
+  )
+  rownames(out) <- unlist(out_rownames)
+  attr(out, "wlevels") <- out_wlevels
+  attr(out, "gp_names") <- out_gp_names
+  attr(out, "rownames_raw") <- unlist(rownames_all)
+  out
+}
