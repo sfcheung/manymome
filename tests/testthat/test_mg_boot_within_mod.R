@@ -244,3 +244,42 @@ expect_equal(
   unname(coef(out_2)),
   unname(sapply(out_2_all, coef))
 )
+
+# ---- [.cond_indirect_effects` ----
+
+out_1 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2
+)
+
+out_2 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = c(3, 1)
+)
+
+out_3 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = c(2, 3)
+)
+
+tmp1 <- out_1[c(9:12, 1:4), ]
+tmp2 <- out_2
+
+attr(tmp1, "call") <- NULL
+attr(tmp2, "call") <- NULL
+
+expect_equal(
+  tmp1,
+  tmp2
+)

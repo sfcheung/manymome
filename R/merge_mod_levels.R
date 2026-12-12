@@ -297,6 +297,9 @@ rbind_mod_levels <- function(
   attr(out, "wlevels") <- out_wlevels
   attr(out, "group_labels") <- out_gp_names
   attr(out, "group_numbers") <- out_gp_nummbers
+  # Clear individual group_labels and group_numbers
+  attr(out, "group_label") <- NULL
+  attr(out, "group_number") <- NULL
   attr(out, "rownames_raw") <- unlist(rownames_all)
   out
 }

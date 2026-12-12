@@ -92,8 +92,9 @@ NULL
         fo <- attr(x, "full_output")[i]
         attr(out, "full_output") <- fo
         if (has_wlevels) {
+            # If has_groups, [.wlevels will copy the necessary attributes
+            # [.wlevels will do most of the subsetting for wlevels
             wl <- attr(x, "wlevels")[i, , drop = FALSE]
-            attr(wl, "wlevels") <- attr(wl, "wlevels")[i, , drop = FALSE]
             attr(out, "wlevels") <- wl
           }
         return(out)
