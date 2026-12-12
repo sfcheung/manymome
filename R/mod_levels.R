@@ -229,15 +229,19 @@ mod_levels <- function(w,
                        values = NULL,
                        reference_group_label = NULL,
                        descending = TRUE) {
+    w_method <- match.arg(w_method)
     if (!missing(fit)) {
          fit <- auto_lm2list(fit)
       }
     fit_type <- cond_indirect_check_fit(fit)
     if (fit_type == "lavaan") {
-        if (lavaan::lavTech(fit, "ngroups") > 1) {
-            stop("Multigroup models not yet supported.")
-          }
+      ngroups <- lavaan::lavTech(fit, "ngroups")
+      if (ngroups > 1) {
+        # stop("Multigroup models not yet supported.")
       }
+    } else {
+      ngroups <- 1
+    }
     w_type <- match.arg(w_type)
     if (w_type == "auto") {
         w_type <- find_w_type(w, fit)
@@ -377,10 +381,21 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         stop("The percentile method does not support latent moderators.")
       }
     }
+    ngroups <- switch(
+      fit_type,
+      lavaan = lavaan::lavTech(fit, "ngroups"),
+      lavaan.mi = lavaan::lavTech(fit, "ngroups"),
+      lm = 1
+    )
     mm <- switch(fit_type,
-                 lavaan = as.data.frame(lav_data_used(fit)),
-                 lavaan.mi = as.data.frame(lav_data_used(fit)),
-                 lm = merge_model_matrix(fit))
+                 lavaan = lav_data_used(fit, drop_list_single_group = FALSE),
+                 lavaan.mi = lav_data_used(fit, drop_list_single_group = FALSE),
+                 lm = list(merge_model_matrix(fit)))
+    # mm is always a list of data frames.
+    mm <- lapply(
+      mm,
+      as.data.frame
+    )
     if (!is.null(values)) {
         w_method <- "user"
       }
@@ -400,12 +415,42 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         rownames(out) <- vnames
         colnames(out) <- w
       }
+    # MG:
+    # - Use weighted average for now
+    # w_dat is always a list of vectors
     if (w_method %in% c("sd", "percentile")) {
-      w_dat <- mm[, w]
+      w_dat <- lapply(
+        mm,
+        function(mm_i) {
+          mm_i[, w, drop = TRUE]
+        }
+      )
     }
+    ns <- sapply(
+      mm,
+      nrow
+    )
     if (w_method == "sd") {
-        w_mean <- mean(w_dat, na.rm = TRUE)
-        w_sd <- stats::sd(w_dat, na.rm = TRUE)
+        w_mean <- sapply(
+          w_dat,
+          mean,
+          na.rm = TRUE
+        )
+        w_mean <- stats::weighted.mean(
+          w_mean,
+          ns,
+          na.rm = TRUE
+        )
+        w_sd <- sapply(
+          w_dat,
+          stats::sd,
+          na.rm = TRUE
+        )
+        w_sd <- stats::weighted.mean(
+          w_sd,
+          ns,
+          na.rm = TRUE
+        )
         levels <- w_mean + sd_from_mean * w_sd
         vnames <- ifelse(sd_from_mean > 0,
                          paste0("+", formatC(sd_from_mean, 1, format = "f")),
@@ -418,7 +463,21 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         colnames(out) <- w
       }
     if (w_method == "percentile") {
-        w_q <- stats::quantile(w_dat, probs = percentiles, na.rm = TRUE)
+        w_q <- sapply(
+          w_dat,
+          stats::quantile,
+          probs = percentiles,
+          na.rm = TRUE
+        )
+        if (ngroups > 1) {
+          w_q <- apply(
+            w_q,
+            MARGIN = 1,
+            function(x) {
+              stats::weighted.mean(x, w = ns, na.rm = TRUE)
+            }
+          )
+        }
         out <- data.frame(w = w_q)
         rownames(out) <- names(w_q)
         colnames(out) <- w
@@ -598,13 +657,24 @@ find_w_type <- function(w, fit) {
       }
     fit_type <- cond_indirect_check_fit(fit)
     if (fit_type == "lavaan" || fit_type == "lavaan.mi") {
+        ngroups <- lavaan::lavTech(fit, "ngroups")
         if (w %in% lavaan::lavNames(fit, "lv")) {
           # Latent variables are treated as numeric
           return("numeric")
         }
-        mm <- as.data.frame(lav_data_used(fit))
-        w_dat <- as.vector(mm[, w])
-        if (length(unique(w_dat)) > 2) {
+        mm_all <- lav_data_used(fit, drop_list_single_group = FALSE)
+        mm_all <- lapply(mm_all, as.data.frame)
+        w_dat <- lapply(
+          mm_all,
+          function(mm_i) {
+            as.vector(mm_i[, w])
+          }
+        )
+        w_unique <- sapply(
+          w_dat,
+          function(x) (length(unique(x)))
+        )
+        if (any(w_unique > 2)) {
             return("numeric")
           } else {
             return("categorical")

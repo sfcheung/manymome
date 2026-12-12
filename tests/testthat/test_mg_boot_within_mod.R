@@ -1,5 +1,3 @@
-skip("WIP")
-
 skip_on_cran()
 
 library(testthat)
@@ -170,15 +168,35 @@ test_that("indirect_effect and multigrop", {
                  tolerance = 1e-05)
   })
 
-skip("TO PROCESS")
-
 # mod_levels
 # mod_levels_list
 
 test_that("mod_levels: multigroup", {
-    expect_error(mod_levels(fit2, w = "w3", w_method = "percentile"))
-    expect_error(mod_levels_list("w3", "w4", fit = fit2))
-  })
+  out1 <- mod_levels(fit2, w = "w3", w_method = "percentile")
+  chk1 <- structure(list(w3 = c(1.20336053921355, 0.183245019674578, -0.673911088493983
+)), row.names = c("84%", "50%", "16%"), class = c("wlevels",
+"data.frame"), wname = "w3", wlevels = structure(list(w3 = c("84%",
+"50%", "16%")), class = "data.frame", row.names = c(NA, -3L)), w_type = "numeric")
+  # Use weighted average for now
+  expect_equal(
+    unlist(out1),
+    unlist(chk1),
+    tolerance = 1e-4
+  )
+  out2 <- mod_levels_list("w3", "w4", fit = fit2)
+  chk2 <- c(w31 = 1.24790149260514, w32 = -0.723458427921599)
+  expect_equal(
+    length(out2),
+    2
+  )
+  expect_equal(
+    unlist(out2[[1]]),
+    chk2,
+    tolerance = 1e-4
+  )
+})
+
+skip("TO PROCESS")
 
 # cond_indirect
 
