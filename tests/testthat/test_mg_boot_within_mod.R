@@ -151,7 +151,7 @@ expect_equal(
   ignore_attr = TRUE
 )
 
-# Test cond_indirect_effects
+# ---- cond_indirect_effects ----
 
 out_1 <- cond_indirect_effects(
   wlevels = c("w3", "w4"),
@@ -160,11 +160,34 @@ out_1 <- cond_indirect_effects(
   m = "m3",
   fit = fit2
 )
+expect_output(
+  print(out_1),
+  "separately"
+)
 
 expect_equal(
   nrow(out_1),
   12
 )
+
+out_1_weighted <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  group_method = "weighted_average"
+)
+expect_output(
+  print(out_1_weighted),
+  "weighted"
+)
+
+expect_equal(
+  nrow(out_1),
+  12
+)
+
 
 out_2 <- cond_indirect_effects(
   wlevels = c("w3", "w4"),

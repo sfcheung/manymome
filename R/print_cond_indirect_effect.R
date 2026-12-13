@@ -501,6 +501,25 @@ print.cond_indirect_effects <- function(x, digits = 3,
               "conditional on",
               tmp), exdent = 3), sep = "\n")
         }
+      if (has_groups && has_wlevels) {
+        group_method <- attr(wlevels, "group_method")[1]
+        if (!is.null(group_method)) {
+          cat(" ")
+          if (group_method == "separate") {
+            tmp <- paste(
+                    "- The moderator values are computed separately",
+                    "in each group."
+                  )
+          }
+          if (group_method == "weighted_average") {
+            tmp <- paste(
+                    "- The moderator values are computed based on",
+                    "weighted means across groups."
+                  )
+          }
+          cat(strwrap(tmp, exdent = 3), sep = "\n")
+        }
+      }
       tmp <- paste("\n - Call",
                    sQuote("print_all_cond_indirect_effects()"),
                    " to print the detailed outputs of all levels."
