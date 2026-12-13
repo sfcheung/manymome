@@ -229,8 +229,16 @@ mod_levels <- function(w,
                        values = NULL,
                        reference_group_label = NULL,
                        descending = TRUE,
-                       group = NULL) {
+                       group = NULL,
+                       group_method = c("separate", "weighted_average", "implied")) {
     w_method <- match.arg(w_method)
+    group_method <- match.arg(group_method)
+    if (group_method == "implied") {
+      stop("'implied' is not yet supported for group_method")
+    }
+    if (is.null(group)) {
+      group_method <- "weighted_average"
+    }
     if (!missing(fit)) {
          fit <- auto_lm2list(fit)
       }
@@ -256,7 +264,8 @@ mod_levels <- function(w,
                                              percentiles = percentiles,
                                              values = values,
                                              descending = descending,
-                                             group = group)
+                                             group = group,
+                                             group_method = group_method)
           }
         if (w_type == "categorical") {
             out <- mod_levels_i_lm_categorical(fit = fit,
@@ -265,7 +274,8 @@ mod_levels <- function(w,
                                                prefix = prefix,
                                                values = values,
                                                reference_group_label = reference_group_label,
-                                               group = group)
+                                               group = group,
+                                               group_method = group_method)
           }
       }
     if (fit_type == "lavaan" || fit_type == "lavaan.mi" ) {
@@ -277,7 +287,8 @@ mod_levels <- function(w,
                                                  percentiles = percentiles,
                                                  values = values,
                                                  descending = descending,
-                                                 group = group)
+                                                 group = group,
+                                                 group_method = group_method)
           }
         if (w_type == "categorical") {
             out <- mod_levels_i_lavaan_categorical(fit = fit,
@@ -286,7 +297,8 @@ mod_levels <- function(w,
                                                    prefix = prefix,
                                                    values = values,
                                                    reference_group_label = reference_group_label,
-                                                   group = group)
+                                                   group = group,
+                                                   group_method = group_method)
           }
       }
     tmp <- data.frame(x = rownames(out))
@@ -332,7 +344,8 @@ mod_levels_list <- function(...,
                             prefix = NULL,
                             descending = TRUE,
                             merge = FALSE,
-                            group = NULL) {
+                            group = NULL,
+                            group_method = "separate") {
     if (!missing(fit)) {
          fit <- auto_lm2list(fit)
       }
@@ -363,7 +376,8 @@ mod_levels_list <- function(...,
                     extract_gp_names = extract_gp_names,
                     prefix = prefix,
                     descending = descending,
-                    group = group)
+                    group = group,
+                    group_method = group_method)
     } else {
       if (!is.numeric(group)) {
         stop("group must be numeric")
@@ -382,7 +396,8 @@ mod_levels_list <- function(...,
                       extract_gp_names = extract_gp_names,
                       prefix = prefix,
                       descending = descending,
-                      group = group[[i]])
+                      group = group[[i]],
+                      group_method = group_method)
       }
     }
     if (merge) {
@@ -409,7 +424,8 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
                                       percentiles = c(.16, .50, .84),
                                       values = NULL,
                                       descending = TRUE,
-                                      group = NULL) {
+                                      group = NULL,
+                                      group_method = "separate") {
     w_method <- match.arg(w_method)
     # No need for user-specified method. If users want to specify their own
     # values, they do not need  to call this function
@@ -455,7 +471,12 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
       if (length(group) > 1) {
         stop("Must specify only one group")
       }
-      mm <- mm[group]
+      if (group_method == "separate") {
+        mm <- mm[group]
+      }
+      if (group_method == "weighted_average") {
+        # Keep the full list
+      }
     }
     if (!is.null(values)) {
         w_method <- "user"
@@ -492,6 +513,8 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
       nrow
     )
     if (w_method == "sd") {
+        # The computation applies to both
+        # separate and weighted_average
         w_mean <- sapply(
           w_dat,
           mean,
@@ -524,6 +547,8 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         colnames(out) <- w
       }
     if (w_method == "percentile") {
+        # The computation applies to both
+        # separate and weighted_average
         w_q <- sapply(
           w_dat,
           stats::quantile,
@@ -549,6 +574,7 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
     attr(out, "wname") <- w
     attr(out, "group_number") <- group
     attr(out, "group_label") <- group_label
+    attr(out, "group_method") <- group_method
     return(out)
   }
 
@@ -558,7 +584,8 @@ mod_levels_i_lavaan_categorical <- mod_levels_i_lm_categorical <- function(fit,
                                         prefix = NULL,
                                         values = NULL,
                                         reference_group_label = NULL,
-                                        group = NULL) {
+                                        group = NULL,
+                                        group_method = NULL) {
     fit_type <- cond_indirect_check_fit(fit)
     ngroups <- switch(
       fit_type,

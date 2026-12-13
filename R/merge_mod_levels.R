@@ -80,6 +80,12 @@ merge_mod_levels <- function(...) {
       which = "group_label",
       exact = TRUE
     )
+    x_group_method <- sapply(
+      x,
+      attr,
+      which = "group_method",
+      exact = TRUE
+    )
     if (!is.null(unlist(x_gp))) {
       if (length(unique(x_gp)) > 1) {
         stop("Objects to be merged must from the same group.")
@@ -87,9 +93,15 @@ merge_mod_levels <- function(...) {
         x_gp <- unname(x_gp[1])
         x_gp_label <- unname(x_gp_label[1])
       }
+      if (length(unique(x_group_method)) > 1) {
+        stop("Objects must use the same group_method.")
+      } else {
+        x_group_method <- unname(x_group_method[1])
+      }
     } else {
       x_gp <- NULL
       x_gp_label <- NULL
+      x_group_method <- NULL
     }
 
     wnames <- paste0("w", seq_len(p))
@@ -167,6 +179,7 @@ merge_mod_levels <- function(...) {
     attr(out2, "w_type") <- w_type
     attr(out2, "group_number") <- x_gp
     attr(out2, "group_label") <- x_gp_label
+    attr(out2, "group_method") <- x_group_method
     # Allow for different groups
     # They will be cleared by rbind_mod_levels
     attr(out2, "group_numbers") <- rep(x_gp, nrow(out2))

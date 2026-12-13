@@ -1050,9 +1050,11 @@ cond_indirect_effects <- function(wlevels,
                                   ci_type = NULL,
                                   boot_type = c("perc", "bc"),
                                   groups = NULL,
+                                  group_method = c("separate", "weighted_average", "implied"),
                                   wlevels_not_found = c("warn", "error", "ignore"),
                                   ...) {
     wlevels_not_found <- match.arg(wlevels_not_found)
+    group_method <- match.arg(group_method)
     fit <- auto_lm2list(fit)
     if (missing(y)) {
         y <- tryCatch(get_one_response(fit),
@@ -1111,7 +1113,8 @@ cond_indirect_effects <- function(wlevels,
               wlevels <- do.call(mod_levels_list,
                             args = c(as.list(wlevels),
                                     mod_levels_list_args_final,
-                                    list(group = groups)))
+                                    list(group = groups,
+                                         group_method = group_method)))
             }
           }
       } else {

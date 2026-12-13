@@ -390,10 +390,252 @@ out_gp_only_direct <- cond_indirect_effects(
   sd_from_mean = seq(-3, 3, length.out = 5)
 )
 
-expect_no_error(plot_effect_vs_w(out_one_w))
-expect_no_error(plot_effect_vs_w(out_one_w_ng))
-expect_error(plot_effect_vs_w(out_gp_only))
+if (is_testing()) {
+  expect_no_error(plot_effect_vs_w(out_one_w))
+  expect_no_error(plot_effect_vs_w(out_one_w_ng))
+  expect_error(plot_effect_vs_w(out_gp_only))
 
-expect_no_error(plot_effect_vs_w(out_one_w_direct))
-expect_no_error(plot_effect_vs_w(out_one_w_ng_direct))
-expect_error(plot_effect_vs_w(out_gp_only))
+  expect_no_error(plot_effect_vs_w(out_one_w_direct))
+  expect_no_error(plot_effect_vs_w(out_one_w_ng_direct))
+  expect_error(plot_effect_vs_w(out_gp_only))
+} else {
+  plot_effect_vs_w(out_one_w)
+  plot_effect_vs_w(out_one_w_ng)
+  plot_effect_vs_w(out_one_w_direct)
+  plot_effect_vs_w(out_one_w_ng_direct)
+}
+
+# Weighted Averages
+
+out_one_w <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+out_one_w_ng <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w_ng,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+out_gp_only <- cond_indirect_effects(
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_gp_only,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+
+out_one_w_direct <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+out_one_w_ng_direct <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w_ng,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+out_gp_only_direct <- cond_indirect_effects(
+  x = "m3",
+  y = "y",
+  fit = fit2_gp_only,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+
+if (is_testing()) {
+  expect_no_error(plot_effect_vs_w(out_one_w))
+  expect_no_error(plot_effect_vs_w(out_one_w_ng))
+  expect_error(plot_effect_vs_w(out_gp_only))
+
+  expect_no_error(plot_effect_vs_w(out_one_w_direct))
+  expect_no_error(plot_effect_vs_w(out_one_w_ng_direct))
+  expect_error(plot_effect_vs_w(out_gp_only))
+} else {
+  plot_effect_vs_w(out_one_w)
+  plot_effect_vs_w(out_one_w_ng)
+  plot_effect_vs_w(out_one_w_direct)
+  plot_effect_vs_w(out_one_w_ng_direct)
+}
+
+# Same moderation effect across groups
+
+
+# Only support one moderator
+
+mod2_one_w_same_moderation <-
+"
+m3 ~ m1 + x + w3 + c(a, a, a)*x:w3
+y ~ m2 + m3 + x + w4 + w3 + c(b, b, b)*m3:w3
+"
+
+fit2_one_w_same_moderation <- sem(mod2_one_w_same_moderation, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE,
+            group = "gp",
+            group.label = c("gp3", "gp1", "gp2"))
+
+out_one_w_same_moderation <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w_same_moderation,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+
+out_one_w_direct_same_moderation <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w_same_moderation,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+
+if (is_testing()) {
+  expect_no_error(plot_effect_vs_w(out_one_w_same_moderation))
+  expect_no_error(plot_effect_vs_w(out_one_w_direct_same_moderation))
+} else {
+  plot_effect_vs_w(out_one_w_same_moderation)
+  plot_effect_vs_w(out_one_w_direct_same_moderation)
+}
+
+# Weighted Averages
+
+out_one_w_same_moderation <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w_same_moderation,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+
+out_one_w_direct_same_moderation <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w_same_moderation,
+  sd_from_mean = seq(-3, 3, length.out = 5),
+  group_method = "weighted_average"
+)
+
+if (is_testing()) {
+  expect_no_error(plot_effect_vs_w(out_one_w_same_moderation))
+  expect_no_error(plot_effect_vs_w(out_one_w_direct_same_moderation))
+} else {
+  plot_effect_vs_w(out_one_w_same_moderation)
+  plot_effect_vs_w(out_one_w_direct_same_moderation)
+}
+
+# ---- group_method ----
+
+out2 <- mod_levels_list("w3", "w4", fit = fit2, merge = TRUE)
+out2_1 <- mod_levels_list("w3", "w4", fit = fit2, group = 1, merge = TRUE)
+out2_2 <- mod_levels_list("w3", "w4", fit = fit2, group = 2, merge = TRUE)
+out2_3 <- mod_levels_list("w3", "w4", fit = fit2, group = 3, merge = TRUE)
+ns <- as.vector(table(dat$gp)[lavTech(fit2, "group.label")])
+tmp <- cbind(out2_1$w4, out2_2$w4, out2_3$w4)
+tmp1 <- apply(
+  tmp,
+  MARGIN = 1,
+  weighted.mean,
+  w = ns
+)
+expect_equal(
+  tmp1,
+  out2$w4,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+
+out2 <- mod_levels_list("w3", "w4", fit = fit2, merge = TRUE, w_method = "percentile")
+out2_1 <- mod_levels_list("w3", "w4", fit = fit2, group = 1, merge = TRUE, w_method = "percentile")
+out2_2 <- mod_levels_list("w3", "w4", fit = fit2, group = 2, merge = TRUE, w_method = "percentile")
+out2_3 <- mod_levels_list("w3", "w4", fit = fit2, group = 3, merge = TRUE, w_method = "percentile")
+out2_123 <- mod_levels_list("w3", "w4", fit = fit2, group = c(3, 2, 1), merge = TRUE, w_method = "percentile")
+expect_equal(
+  attr(out2_123, "group_method"),
+  "separate"
+)
+expect_equal(
+  sort(c(out2_1$w3, out2_2$w3, out2_3$w3)),
+  sort(out2_123$w3),
+  tolerance = 1e-4
+)
+ns <- as.vector(table(dat$gp)[lavTech(fit2, "group.label")])
+tmp <- cbind(out2_1$w4, out2_2$w4, out2_3$w4)
+tmp1 <- apply(
+  tmp,
+  MARGIN = 1,
+  weighted.mean,
+  w = ns
+)
+expect_equal(
+  tmp1,
+  out2$w4,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+
+out2 <- mod_levels_list("w3", "w4", fit = fit2, merge = TRUE)
+out2_1 <- mod_levels_list("w3", "w4", fit = fit2, group = 1, merge = TRUE, group_method = "weighted_average")
+out2_2 <- mod_levels_list("w3", "w4", fit = fit2, group = 2, merge = TRUE, group_method = "weighted_average")
+out2_3 <- mod_levels_list("w3", "w4", fit = fit2, group = 3, merge = TRUE, group_method = "weighted_average")
+expect_equal(
+  out2_1$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+expect_equal(
+  out2_2$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+expect_equal(
+  out2_3$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+
+out2 <- mod_levels_list("w3", "w4", fit = fit2, merge = TRUE, w_method = "percentile")
+out2_1 <- mod_levels_list("w3", "w4", fit = fit2, group = 1, merge = TRUE, group_method = "weighted_average", w_method = "percentile")
+out2_2 <- mod_levels_list("w3", "w4", fit = fit2, group = 2, merge = TRUE, group_method = "weighted_average", w_method = "percentile")
+out2_3 <- mod_levels_list("w3", "w4", fit = fit2, group = 3, merge = TRUE, group_method = "weighted_average", w_method = "percentile")
+out2_123 <- mod_levels_list("w3", "w4", fit = fit2, group = c(3, 2, 1), merge = TRUE, group_method = "weighted_average", w_method = "percentile")
+expect_equal(
+  out2_1$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+expect_equal(
+  out2_2$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+expect_equal(
+  out2_3$w3,
+  out2$w3,
+  ignore_attr = TRUE,
+  tolerance = 1e-4
+)
+
