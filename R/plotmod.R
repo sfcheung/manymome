@@ -548,7 +548,8 @@ plot.cond_indirect_effects <- function(
             MoreArgs = list(
               x = x,
               band = band_tmp
-            )
+            ),
+            SIMPLIFY = FALSE
           )
         }
         x_levels_list <- lapply(x_subsets,
