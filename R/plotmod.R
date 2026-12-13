@@ -201,6 +201,19 @@
 #' the default, it will be determined
 #' internally.
 #'
+#' @param legend_value How different
+#' lines are labelled. If `"value"`,
+#' then the actual values are used
+#' if they are grouped by only one
+#' moderator. If `"label"`, then the
+#' labels of the levels (e.g., `"Mean"`
+#' or `"M+1.0SD"`) will be used. Therefore,
+#' two levels will be considered the
+#' same if they are both "means," even
+#' if their values are different.
+#' Ignore of they are grouped by more than
+#' one moderator.
+#'
 #' @param ... Additional arguments.
 #' Ignored.
 #'

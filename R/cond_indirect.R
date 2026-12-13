@@ -176,6 +176,8 @@
 #' to estimate and test a function of
 #' effects (see [math_indirect])
 #'
+#' @inheritParams mod_levels
+#'
 #' @param x Character. The name of the
 #' predictor at the start of the path.
 #'

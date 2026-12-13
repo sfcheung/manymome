@@ -16,7 +16,9 @@ mod_levels(
   prefix = NULL,
   values = NULL,
   reference_group_label = NULL,
-  descending = TRUE
+  descending = TRUE,
+  group = NULL,
+  group_method = c("separate", "weighted_average", "implied")
 )
 
 mod_levels_list(
@@ -29,7 +31,9 @@ mod_levels_list(
   extract_gp_names = TRUE,
   prefix = NULL,
   descending = TRUE,
-  merge = FALSE
+  merge = FALSE,
+  group = NULL,
+  group_method = "separate"
 )
 }
 \arguments{
@@ -139,6 +143,31 @@ values, the first value is on the
 last row and the last value is on the
 first row. If \code{FALSE}, the rows are
 sorted in ascending order.}
+
+\item{group}{A numeric vector of the
+group(s) to be selected. Used only
+for multigroup models.}
+
+\item{group_method}{How means,
+standard deviations, and percentiles
+are computed for multigroup models.
+If \code{"separate"}, then they are computed
+using only data in the selected group.
+Therefore, the mean of a moderator
+can be different across groups.
+If \code{"weighted_average"}, then
+the sample size weighted average of
+these statistics will be used.
+Therefore, the mean of a moderator
+will be the same regardless of the
+group selected. When computing the
+weighted averages, it will always use
+all the groups, regardless of \code{group}.
+If \code{"implied"}, the model implied
+means and standard deviations will
+be used. This method is not yet
+supported, but included as one possible
+value for now.}
 
 \item{...}{The names of moderators
 variables. For a categorical
