@@ -93,13 +93,13 @@ fy ~ fm + fx
 library(lavaan)
 fit <- sam(model = mod, data = data_sem_mome)
 summary(fit)
-#> This is lavaan 0.7-3 -- using the SAM approach to SEM
+#> This is lavaan 0.7-4 -- using the SAM approach to SEM
 #> 
-#>   SAM method                                     LOCAL
+#>   SAM method                                     Local
 #>   Mapping matrix M method                           ML
 #>   Number of measurement blocks                       4
 #>   Estimator measurement part                        ML
-#>   Estimator  structural part                        ML
+#>   Estimator structural part                         ML
 #> 
 #>   Number of observations                           500
 #> 
@@ -116,10 +116,10 @@ summary(fit)
 #>      fx    fw    fm    fy
 #>   0.887 0.881 0.706 0.831
 #> 
-#>   Note: the lambda truncation engaged (lambda.star = 0.935):
-#>   the structural estimates are biased (typically attenuated), and large
-#>   coefficients may have undercovering confidence intervals.
-#>     max. approximate shrinkage bias : 0.020 (at most 0.18 SE)
+#>   Note: the lambda truncation engaged (lambda.star = 0.935)
+#>   The structural estimates may be biased (typically attenuated), and large
+#>   coefficients may have undercovering confidence intervals (see ?sam).
+#>     max. approximate shrinkage bias  : 0.020 (at most 0.18 SE)
 #> 
 #>   Summary Information Structural part:
 #> 

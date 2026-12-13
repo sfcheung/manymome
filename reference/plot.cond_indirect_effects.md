@@ -27,6 +27,7 @@ plot(
   facet_grid_args = list(as.table = FALSE, labeller = "label_both"),
   digits = 4,
   keep_wlevels_order = NULL,
+  legend_value = c("value", "label"),
   ...
 )
 ```
@@ -159,6 +160,15 @@ plot(
   to the old behavior (pre 0.3.3.4). If `NULL`, the default, it will be
   determined internally.
 
+- legend_value:
+
+  How different lines are labelled. If `"value"`, then the actual values
+  are used if they are grouped by only one moderator. If `"label"`, then
+  the labels of the levels (e.g., `"Mean"` or `"M+1.0SD"`) will be used.
+  Therefore, two levels will be considered the same if they are both
+  "means," even if their values are different. Ignore of they are
+  grouped by more than one moderator.
+
 - ...:
 
   Additional arguments. Ignored.
@@ -254,9 +264,9 @@ out_mm_2 <- mod_levels("w1",
                        percentiles = c(.16, .84),
                        fit = fit2)
 out_mm_2
-#>            w1
-#> 84%  1.157084
-#> 16% -0.626876
+#>          w1
+#> 2  1.157084
+#> 1 -0.626876
 out_2 <- cond_indirect_effects(wlevels = out_mm_2, x = "x", y = "m3", fit = fit2)
 plot(out_2)
 

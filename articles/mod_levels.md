@@ -42,7 +42,7 @@ Suppose this is the model being fitted:
 ``` r
 
 library(lavaan)
-#> This is lavaan 0.7-3
+#> This is lavaan 0.7-4
 #> lavaan is FREE software! Please report any bugs.
 dat$w1x <- dat$w1 * dat$x
 dat$w2m <- dat$w2 * dat$m
@@ -104,10 +104,10 @@ to `"percentile"`:
 w1levels <- mod_levels(w = "w1", fit = fit,
                        w_method = "percentile")
 w1levels
-#>           w1
-#> 84% 6.207972
-#> 50% 5.215974
-#> 16% 3.932444
+#>         w1
+#> 3 6.207972
+#> 2 5.215974
+#> 1 3.932444
 ```
 
 The default percentiles are 16th, 50th, and 84th, corresponding to one
@@ -123,9 +123,9 @@ w1levels <- mod_levels(w = "w1", fit = fit,
                        w_method = "percentile",
                        percentiles = c(.25, .75))
 w1levels
-#>           w1
-#> 75% 5.808579
-#> 25% 4.196759
+#>         w1
+#> 2 5.808579
+#> 1 4.196759
 ```
 
 ### Specific Values
@@ -247,11 +247,11 @@ wlevels_list <- mod_levels_list("w1", "w2", fit = fit,
                                 percentiles = c(.25, .75),
                                 merge = TRUE)
 wlevels_list
-#>                        w1       w2
-#> w1: 75%; w2: 75% 5.808579 3.692675
-#> w1: 75%; w2: 25% 5.808579 2.430643
-#> w1: 25%; w2: 75% 4.196759 3.692675
-#> w1: 25%; w2: 25% 4.196759 2.430643
+#>                    w1       w2
+#> w1: 2; w2: 2 5.808579 3.692675
+#> w1: 2; w2: 1 5.808579 2.430643
+#> w1: 1; w2: 2 4.196759 3.692675
+#> w1: 1; w2: 1 4.196759 2.430643
 ```
 
 ### Different Settings For Moderators

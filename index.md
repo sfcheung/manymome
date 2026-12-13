@@ -1,6 +1,6 @@
 # manymome
 
-(Version 0.3.8, updated on 2026-11-08, [release
+(Version 0.3.8.2, updated on 2026-12-13, [release
 history](https://sfcheung.github.io/manymome/news/index.html))
 
 Functions for estimating indirect effects, conditional indirect effects,

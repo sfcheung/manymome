@@ -85,7 +85,7 @@ mod <-
   '
 fit <- lavaan::sem(model = mod, data = data_sem)
 summary(fit)
-#> lavaan 0.7-3 ended normally after 42 iterations
+#> lavaan 0.7-4 ended normally after 42 iterations
 #> 
 #>   Estimator                                         ML
 #>   Optimization method                           NLMINB

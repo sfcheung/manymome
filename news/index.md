@@ -1,5 +1,27 @@
 # Changelog
 
+## manymome 0.3.8.2
+
+### New Features
+
+- Updated
+  [`cond_indirect_effects()`](https://sfcheung.github.io/manymome/reference/cond_indirect.md),
+  [`mod_levels()`](https://sfcheung.github.io/manymome/reference/mod_levels.md),
+  and related functions to support a multigroup model with within-group
+  moderators. The support is preliminary. There may be situations in
+  which these models are not supported. (The low-level functions,
+  [`cond_indirect()`](https://sfcheung.github.io/manymome/reference/cond_indirect.md)
+  and
+  [`indirect_i()`](https://sfcheung.github.io/manymome/reference/indirect_i.md),
+  have fully supported multigroup models with moderators since version
+  0.2.1. This update is for the preparation of the levels of values for
+  the moderators.) (0.3.8.2)
+
+### Miscellaneous
+
+- Temporarily disable some tests for SAM, due to an update in `lavaan`
+  (0.3.8.1)
+
 ## manymome 0.3.8
 
 CRAN release: 2026-11-08
