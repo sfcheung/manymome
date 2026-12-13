@@ -233,7 +233,7 @@ rbind_mod_levels <- function(
     nrow
   )
   i <- seq_along(object)
-  ii <- combn(i, 2, simplify = FALSE)
+  ii <- utils::combn(i, 2, simplify = FALSE)
   chk <- TRUE
   for (jj in ii) {
     chk <- chk && identical(
