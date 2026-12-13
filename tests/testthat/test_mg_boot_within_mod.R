@@ -283,3 +283,41 @@ expect_equal(
   tmp1,
   tmp2
 )
+
+# ---- cond_indirect_diff() ----
+
+out_1 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2
+)
+out_1_6 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = 2
+)
+out_1_1 <- cond_indirect_effects(
+  wlevels = c("w3", "w4"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2,
+  groups = 1
+)
+tmp1_diff <- cond_indirect_diff(out_1,
+                                from = 5,
+                                to = 1)
+
+chk_from <- coef(out_1_6)[1]
+chk_to <- coef(out_1_1)[1]
+
+expect_equal(
+  coef(tmp1_diff),
+  chk_to - chk_from,
+  ignore_attr = TRUE
+)
