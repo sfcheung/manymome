@@ -162,6 +162,30 @@
 #' [merge_mod_levels()] and return the
 #' merged levels. Default is `FALSE`.
 #'
+#' @param group A numeric vector of the
+#' group(s) to be selected. Used only
+#' for multigroup models.
+#'
+#' @param group_method How means,
+#' standard deviations, and percentiles
+#' are computed for multigroup models.
+#' If `"separate"`, then they are computed
+#' using only data in the selected group.
+#' Therefore, the mean of a moderator
+#' can be different across groups.
+#' If `"weighted_average"`, then
+#' the sample size weighted average of
+#' these statistics will be used.
+#' Therefore, the mean of a moderator
+#' will be the same regardless of the
+#' group selected. When computing the
+#' weighted averages, it will always use
+#' all the groups, regardless of `group`.
+#' If `"implied"`, the model implied
+#' means and standard deviations will
+#' be used. This method is not yet
+#' supported, but included as one possible
+#' value for now.
 #'
 #' @seealso [cond_indirect_effects()] for computing conditional
 #'   indiret effects; [merge_mod_levels()] for merging
@@ -228,16 +252,29 @@ mod_levels <- function(w,
                        prefix = NULL,
                        values = NULL,
                        reference_group_label = NULL,
-                       descending = TRUE) {
+                       descending = TRUE,
+                       group = NULL,
+                       group_method = c("separate", "weighted_average", "implied")) {
+    w_method <- match.arg(w_method)
+    group_method <- match.arg(group_method)
+    if (group_method == "implied") {
+      stop("'implied' is not yet supported for group_method")
+    }
+    if (is.null(group)) {
+      group_method <- "weighted_average"
+    }
     if (!missing(fit)) {
          fit <- auto_lm2list(fit)
       }
     fit_type <- cond_indirect_check_fit(fit)
     if (fit_type == "lavaan") {
-        if (lavaan::lavTech(fit, "ngroups") > 1) {
-            stop("Multigroup models not yet supported.")
-          }
+      ngroups <- lavaan::lavTech(fit, "ngroups")
+      if (ngroups > 1) {
+        # stop("Multigroup models not yet supported.")
       }
+    } else {
+      ngroups <- 1
+    }
     w_type <- match.arg(w_type)
     if (w_type == "auto") {
         w_type <- find_w_type(w, fit)
@@ -250,7 +287,9 @@ mod_levels <- function(w,
                                              sd_from_mean = sd_from_mean,
                                              percentiles = percentiles,
                                              values = values,
-                                             descending = descending)
+                                             descending = descending,
+                                             group = group,
+                                             group_method = group_method)
           }
         if (w_type == "categorical") {
             out <- mod_levels_i_lm_categorical(fit = fit,
@@ -258,7 +297,9 @@ mod_levels <- function(w,
                                                extract_gp_names = extract_gp_names,
                                                prefix = prefix,
                                                values = values,
-                                               reference_group_label = reference_group_label)
+                                               reference_group_label = reference_group_label,
+                                               group = group,
+                                               group_method = group_method)
           }
       }
     if (fit_type == "lavaan" || fit_type == "lavaan.mi" ) {
@@ -269,7 +310,9 @@ mod_levels <- function(w,
                                                  sd_from_mean = sd_from_mean,
                                                  percentiles = percentiles,
                                                  values = values,
-                                                 descending = descending)
+                                                 descending = descending,
+                                                 group = group,
+                                                 group_method = group_method)
           }
         if (w_type == "categorical") {
             out <- mod_levels_i_lavaan_categorical(fit = fit,
@@ -277,7 +320,9 @@ mod_levels <- function(w,
                                                    extract_gp_names = extract_gp_names,
                                                    prefix = prefix,
                                                    values = values,
-                                                   reference_group_label = reference_group_label)
+                                                   reference_group_label = reference_group_label,
+                                                   group = group,
+                                                   group_method = group_method)
           }
       }
     tmp <- data.frame(x = rownames(out))
@@ -322,10 +367,13 @@ mod_levels_list <- function(...,
                             extract_gp_names = TRUE,
                             prefix = NULL,
                             descending = TRUE,
-                            merge = FALSE) {
+                            merge = FALSE,
+                            group = NULL,
+                            group_method = "separate") {
     if (!missing(fit)) {
          fit <- auto_lm2list(fit)
       }
+    has_group <- isTRUE(is.numeric(group))
     x <- list(...)
     p <- length(x)
     if (is.null(sd_from_mean)) {
@@ -342,17 +390,50 @@ mod_levels_list <- function(...,
             percentiles <- c(.16, .50, .84)
           }
       }
-    out <- lapply(x, mod_levels,
-                  fit = fit,
-                  w_type = w_type,
-                  w_method = w_method,
-                  sd_from_mean = sd_from_mean,
-                  percentiles = percentiles,
-                  extract_gp_names = extract_gp_names,
-                  prefix = prefix,
-                  descending = descending)
+    if (!has_group) {
+      out <- lapply(x, mod_levels,
+                    fit = fit,
+                    w_type = w_type,
+                    w_method = w_method,
+                    sd_from_mean = sd_from_mean,
+                    percentiles = percentiles,
+                    extract_gp_names = extract_gp_names,
+                    prefix = prefix,
+                    descending = descending,
+                    group = group,
+                    group_method = group_method)
+    } else {
+      if (!is.numeric(group)) {
+        stop("group must be numeric")
+      }
+      out <- vector(
+        mode = "list",
+        length = length(group)
+      )
+      for (i in seq_along(group)) {
+        out[[i]] <- lapply(x, mod_levels,
+                      fit = fit,
+                      w_type = w_type,
+                      w_method = w_method,
+                      sd_from_mean = sd_from_mean,
+                      percentiles = percentiles,
+                      extract_gp_names = extract_gp_names,
+                      prefix = prefix,
+                      descending = descending,
+                      group = group[[i]],
+                      group_method = group_method)
+      }
+    }
     if (merge) {
-        out2 <- merge_mod_levels(out)
+        if (!has_group) {
+          out2 <- merge_mod_levels(out)
+        } else {
+          out2 <- lapply(
+            out,
+            merge_mod_levels
+          )
+          out2 <- rbind_mod_levels(out2)
+        }
         return(out2)
       } else {
         return(out)
@@ -366,7 +447,9 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
                                       sd_from_mean = c(-1, 0, 1),
                                       percentiles = c(.16, .50, .84),
                                       values = NULL,
-                                      descending = TRUE) {
+                                      descending = TRUE,
+                                      group = NULL,
+                                      group_method = "separate") {
     w_method <- match.arg(w_method)
     # No need for user-specified method. If users want to specify their own
     # values, they do not need  to call this function
@@ -377,10 +460,48 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         stop("The percentile method does not support latent moderators.")
       }
     }
+    ngroups <- switch(
+      fit_type,
+      lavaan = lavaan::lavTech(fit, "ngroups"),
+      lavaan.mi = lavaan::lavTech(fit, "ngroups"),
+      lm = 1
+    )
+    group_numbers <- NULL
+    group_labels <- NULL
+    if (ngroups > 1) {
+      group_numbers <- seq_len(ngroups)
+      group_labels <- lavaan::lavTech(fit, "group_label")
+    }
+    group_label <- NULL
+    if (!is.null(group)) {
+      if (group %in% group_labels) {
+        group_label <- group
+        group <- match(group, group_labels)
+      } else {
+        group_label <- group_labels[group]
+      }
+    }
     mm <- switch(fit_type,
-                 lavaan = as.data.frame(lav_data_used(fit)),
-                 lavaan.mi = as.data.frame(lav_data_used(fit)),
-                 lm = merge_model_matrix(fit))
+                 lavaan = lav_data_used(fit, drop_list_single_group = FALSE),
+                 lavaan.mi = lav_data_used(fit, drop_list_single_group = FALSE),
+                 lm = list(merge_model_matrix(fit)))
+    # mm is always a list of data frames.
+    mm <- lapply(
+      mm,
+      as.data.frame
+    )
+    if (!is.null(group)) {
+      # Use only the selected group
+      if (length(group) > 1) {
+        stop("Must specify only one group")
+      }
+      if (group_method == "separate") {
+        mm <- mm[group]
+      }
+      if (group_method == "weighted_average") {
+        # Keep the full list
+      }
+    }
     if (!is.null(values)) {
         w_method <- "user"
       }
@@ -400,12 +521,44 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         rownames(out) <- vnames
         colnames(out) <- w
       }
+    # MG:
+    # - Use weighted average for now
+    # w_dat is always a list of vectors
     if (w_method %in% c("sd", "percentile")) {
-      w_dat <- mm[, w]
+      w_dat <- lapply(
+        mm,
+        function(mm_i) {
+          mm_i[, w, drop = TRUE]
+        }
+      )
     }
+    ns <- sapply(
+      mm,
+      nrow
+    )
     if (w_method == "sd") {
-        w_mean <- mean(w_dat, na.rm = TRUE)
-        w_sd <- stats::sd(w_dat, na.rm = TRUE)
+        # The computation applies to both
+        # separate and weighted_average
+        w_mean <- sapply(
+          w_dat,
+          mean,
+          na.rm = TRUE
+        )
+        w_mean <- stats::weighted.mean(
+          w_mean,
+          ns,
+          na.rm = TRUE
+        )
+        w_sd <- sapply(
+          w_dat,
+          stats::sd,
+          na.rm = TRUE
+        )
+        w_sd <- stats::weighted.mean(
+          w_sd,
+          ns,
+          na.rm = TRUE
+        )
         levels <- w_mean + sd_from_mean * w_sd
         vnames <- ifelse(sd_from_mean > 0,
                          paste0("+", formatC(sd_from_mean, 1, format = "f")),
@@ -418,7 +571,23 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         colnames(out) <- w
       }
     if (w_method == "percentile") {
-        w_q <- stats::quantile(w_dat, probs = percentiles, na.rm = TRUE)
+        # The computation applies to both
+        # separate and weighted_average
+        w_q <- sapply(
+          w_dat,
+          stats::quantile,
+          probs = percentiles,
+          na.rm = TRUE
+        )
+        if (ngroups > 1) {
+          w_q <- apply(
+            w_q,
+            MARGIN = 1,
+            function(x) {
+              stats::weighted.mean(x, w = ns, na.rm = TRUE)
+            }
+          )
+        }
         out <- data.frame(w = w_q)
         rownames(out) <- names(w_q)
         colnames(out) <- w
@@ -427,6 +596,9 @@ mod_levels_i_lavaan_numerical <- mod_levels_i_lm_numerical <- function(fit,
         out <- out[rev(seq_len(nrow(out))), , drop = FALSE]
       }
     attr(out, "wname") <- w
+    attr(out, "group_number") <- group
+    attr(out, "group_label") <- group_label
+    attr(out, "group_method") <- group_method
     return(out)
   }
 
@@ -435,8 +607,21 @@ mod_levels_i_lavaan_categorical <- mod_levels_i_lm_categorical <- function(fit,
                                         extract_gp_names = TRUE,
                                         prefix = NULL,
                                         values = NULL,
-                                        reference_group_label = NULL) {
+                                        reference_group_label = NULL,
+                                        group = NULL,
+                                        group_method = NULL) {
     fit_type <- cond_indirect_check_fit(fit)
+    ngroups <- switch(
+      fit_type,
+      lavaan = lavaan::lavTech(fit, "ngroups"),
+      lavaan.mi = lavaan::lavTech(fit, "ngroups"),
+      lm = 1
+    )
+    if (ngroups > 1) {
+      # TODO:
+      # - Support multigroup models
+      stop("Multigroup models with categorical moderators are not yet supported.")
+    }
     mm <- switch(fit_type,
                  lavaan = as.data.frame(lav_data_used(fit)),
                  lavaan.mi = as.data.frame(lav_data_used(fit)),
@@ -598,13 +783,24 @@ find_w_type <- function(w, fit) {
       }
     fit_type <- cond_indirect_check_fit(fit)
     if (fit_type == "lavaan" || fit_type == "lavaan.mi") {
+        ngroups <- lavaan::lavTech(fit, "ngroups")
         if (w %in% lavaan::lavNames(fit, "lv")) {
           # Latent variables are treated as numeric
           return("numeric")
         }
-        mm <- as.data.frame(lav_data_used(fit))
-        w_dat <- as.vector(mm[, w])
-        if (length(unique(w_dat)) > 2) {
+        mm_all <- lav_data_used(fit, drop_list_single_group = FALSE)
+        mm_all <- lapply(mm_all, as.data.frame)
+        w_dat <- lapply(
+          mm_all,
+          function(mm_i) {
+            as.vector(mm_i[, w])
+          }
+        )
+        w_unique <- sapply(
+          w_dat,
+          function(x) (length(unique(x)))
+        )
+        if (any(w_unique > 2)) {
             return("numeric")
           } else {
             return("categorical")

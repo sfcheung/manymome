@@ -168,7 +168,7 @@ cond_indirect_diff <- function(output,
     has_wlevels <- cond_indirect_effects_has_wlevels(output)
     has_groups <- cond_indirect_effects_has_groups(output)
     if (has_wlevels && has_groups) {
-        stop("Objects with both wlevels and groups not yet supported")
+        # stop("Objects with both wlevels and groups not yet supported")
       }
     if (missing(output)) {
         stop("'output' is missing.")
@@ -285,8 +285,22 @@ cond_indirect_diff <- function(output,
         final_to <- group_to
       }
     if (has_wlevels && has_groups) {
-        # TODO:
-        # - Add support for objects with both wlevels and groups.
+        wlevels <- attr(output, "wlevels")
+        wlevels_from <- wlevels[from, , drop = FALSE]
+        wlevels_to <- wlevels[to, , drop = FALSE]
+        group_labels <- output$Group
+        group_numbers <- output$Group_ID
+        group_from <- paste0(group_labels[from], " [",
+                             group_numbers[from], "]")
+        group_to <- paste0(group_labels[to], " [",
+                           group_numbers[to], "]")
+        names(group_from) <- "Group"
+        names(group_to) <- "Group"
+        tmp_from <- as.data.frame(output[from, c("Group", "Group_ID")])
+        tmp_to <- as.data.frame(output[to, c("Group", "Group_ID")])
+        # final_* have groups encoded
+        final_from <- cbind(tmp_from, wlevels_from)
+        final_to <- cbind(tmp_to, wlevels_to)
       }
     out_diff_ci <- as.numeric(c(NA, NA))
     out_diff_se <- NA

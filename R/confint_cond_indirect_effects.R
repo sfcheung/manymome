@@ -195,7 +195,7 @@ confint.cond_indirect_effects <- function(
 
     if (!has_ci &&
         !has_m &&
-        !has_groups &&
+        # !has_groups &&
         has_wlevels &&
         !standardized_x &&
         !standardized_y &&
@@ -271,8 +271,9 @@ confint.cond_indirect_effects <- function(
         rownames(out) <- tmp
       }
     if (has_wlevels && has_groups) {
-        # TODO:
-        # - Support for having both wlevels and groups
+        tmp <- paste0("(", object$Group_ID, ")")
+        wlevels <- rownames(attr(object, "wlevels"))
+        rownames(out) <- paste(wlevels, tmp)
       }
     out
   }

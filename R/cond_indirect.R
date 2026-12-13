@@ -176,6 +176,8 @@
 #' to estimate and test a function of
 #' effects (see [math_indirect])
 #'
+#' @inheritParams mod_levels
+#'
 #' @param x Character. The name of the
 #' predictor at the start of the path.
 #'
@@ -1050,9 +1052,11 @@ cond_indirect_effects <- function(wlevels,
                                   ci_type = NULL,
                                   boot_type = c("perc", "bc"),
                                   groups = NULL,
+                                  group_method = c("separate", "weighted_average", "implied"),
                                   wlevels_not_found = c("warn", "error", "ignore"),
                                   ...) {
     wlevels_not_found <- match.arg(wlevels_not_found)
+    group_method <- match.arg(group_method)
     fit <- auto_lm2list(fit)
     if (missing(y)) {
         y <- tryCatch(get_one_response(fit),
@@ -1075,6 +1079,9 @@ cond_indirect_effects <- function(wlevels,
                                             fit = fit)
             group_numbers <- tmp$number
             group_labels <- tmp$label
+            if (is.null(groups)) {
+              groups <- group_numbers
+            }
           } else {
             if (!is.null(groups)) {
                 stop("The model has only one group but 'groups' is set.")
@@ -1100,10 +1107,17 @@ cond_indirect_effects <- function(wlevels,
                                      percentiles = percentiles,
                                      fit = fit,
                                      merge = TRUE))
-            wlevels <- do.call(mod_levels_list,
-                          args = c(as.list(wlevels),
-                                   mod_levels_list_args_final))
-
+            if (!has_group) {
+              wlevels <- do.call(mod_levels_list,
+                            args = c(as.list(wlevels),
+                                    mod_levels_list_args_final))
+            } else {
+              wlevels <- do.call(mod_levels_list,
+                            args = c(as.list(wlevels),
+                                    mod_levels_list_args_final,
+                                    list(group = groups,
+                                         group_method = group_method)))
+            }
           }
       } else {
         wlevels <- NULL
@@ -1112,8 +1126,8 @@ cond_indirect_effects <- function(wlevels,
           }
       }
     if (has_group && has_wlevels) {
-        stop("Multiple group models with moderators not yet supported.",
-             "Will be supported soon.")
+        # stop("Multiple group models with moderators not yet supported.",
+        #      "Will be supported soon.")
       }
     if (has_wlevels) {
         k <- nrow(wlevels)
@@ -1214,6 +1228,7 @@ cond_indirect_effects <- function(wlevels,
                                 ...)
       }
     if (!has_wlevels && has_group) {
+        # prods is actually not used in this case
         prods <- cond_indirect(x = x,
                                y = y,
                                m = m,
@@ -1225,6 +1240,9 @@ cond_indirect_effects <- function(wlevels,
                                ...)
       }
     if (has_wlevels && has_group) {
+        # Can use group = 1
+        # because the coefficients in each group will be
+        # stored in `b` as a vector of coefficients
         prods <- cond_indirect(wvalues = wlevels2[[1]],
                                x = x,
                                y = y,
@@ -1328,6 +1346,7 @@ cond_indirect_effects <- function(wlevels,
                       ...)
       }
     if (!has_wlevels && has_group) {
+        # prods not used in this case
         out <- lapply(group_numbers,
                       function(gn,
                               x,
@@ -1392,12 +1411,10 @@ cond_indirect_effects <- function(wlevels,
                       ...)
       }
     if (has_wlevels && has_group) {
-        # TODO
-        # - Not yet supported.
-        # - Need to use expand.grid to create
-        #   all combinations of group and wlevels
-        group_numbers_long <- NULL
-        wlevels2_long <- NULL
+        # TODO:
+        # - Allow different wlevels across groups
+        group_numbers_long <- attr(wlevels, "group_numbers")
+        wlevels2_long <- wlevels2
         out <- mapply(function(gn,
                               wv,
                               x,
@@ -1445,26 +1462,31 @@ cond_indirect_effects <- function(wlevels,
                               },
                       gn = group_numbers_long,
                       wv = wlevels2_long,
-                      x = x,
-                      y = y,
-                      m = m,
-                      fit = fit,
-                      est = est,
-                      implied_stats = implied_stats,
-                      boot_ci = boot_ci,
-                      boot_out = boot_out,
-                      R = R,
-                      seed = seed,
-                      prods = prods,
-                      save_boot_out = FALSE,
-                      mc_ci = mc_ci,
-                      mc_out = mc_out,
-                      save_mc_out = FALSE,
-                      ci_type = ci_type,
-                      ci_out = ci_out,
-                      save_ci_out = FALSE,
-                      boot_type = boot_type,
-                      ...)
+                      MoreArgs = c(
+                        list(
+                          x = x,
+                          y = y,
+                          m = m,
+                          fit = fit,
+                          est = est,
+                          implied_stats = implied_stats,
+                          boot_ci = boot_ci,
+                          boot_out = boot_out,
+                          R = R,
+                          seed = seed,
+                          prods = prods,
+                          save_boot_out = FALSE,
+                          mc_ci = mc_ci,
+                          mc_out = mc_out,
+                          save_mc_out = FALSE,
+                          ci_type = ci_type,
+                          ci_out = ci_out,
+                          save_ci_out = FALSE,
+                          boot_type = boot_type
+                        ),
+                        list(...)
+                      ),
+                      SIMPLIFY = FALSE)
       }
     if (output_type == "data.frame") {
         out1 <- cond_indirect_effects_to_df(out,
@@ -1677,19 +1699,36 @@ cond_indirect_effects_to_df <- function(x,
                                         group_labels = NULL) {
     has_wlevels <- !is.null(wlevels)
     has_group <- !is.null(group_numbers) || !is.null(group_labels)
-    if (has_wlevels) {
+    if (has_wlevels && !has_group) {
         # TOFIX
         wlevels_label <- attr(wlevels, "wlevels")
         colnames(wlevels_label) <- paste0("[", colnames(wlevels_label), "]")
         wlevels2 <- wlevels
         colnames(wlevels2) <- paste0("(", colnames(wlevels2), ")")
       }
-    if (has_group) {
-        group_numbers <- sapply(x, function(x) x$group_number)
-        group_labels <- sapply(x, function(x) x$group_label)
-        gp_df <- data.frame(Group = group_labels,
-                            Group_ID = group_numbers)
+    if (!has_wlevels && has_group) {
+      group_numbers <- sapply(x, function(x) x$group_number)
+      group_labels <- sapply(x, function(x) x$group_label)
+      gp_df <- data.frame(Group = group_labels,
+                          Group_ID = group_numbers)
       }
+    if (has_wlevels && has_group) {
+      wlevels_label <- attr(wlevels, "wlevels")
+      colnames(wlevels_label) <- paste0("[", colnames(wlevels_label), "]")
+      wlevels2 <- wlevels
+      colnames(wlevels2) <- paste0("(", colnames(wlevels2), ")")
+      group_numbers <- sapply(x, function(x) x$group_number)
+      group_labels <- sapply(x, function(x) x$group_label)
+      gp_df <- data.frame(Group = group_labels,
+                          Group_ID = group_numbers)
+      rownames_raw <- attr(wlevels, "rownames_raw")
+      rownames_gp <- paste0(
+        rownames_raw,
+        " [",
+        group_labels,
+        "]"
+      )
+    }
     standardized_x <- x[[1]]$standardized_x
     standardized_y <- x[[1]]$standardized_y
     if (standardized_x || standardized_y) {
@@ -1741,11 +1780,15 @@ cond_indirect_effects_to_df <- function(x,
             out <- data.frame(std = indirect_std, cc, ustd = indirect, check.names = FALSE)
           }
       }
-    if (has_wlevels) {
+    if (has_wlevels && !has_group) {
         out <- cbind(wlevels_label, wlevels2, out)
       }
-    if (has_group) {
+    if (has_group && !has_wlevels) {
         out <- cbind(gp_df, out)
+      }
+    if (has_group && has_wlevels) {
+        out <- cbind(gp_df, wlevels_label, wlevels2, out)
+        rownames(out) <- rownames_gp
       }
     out
   }

@@ -1,6 +1,6 @@
 Package: manymome
 Title: Mediation, Moderation and Moderated-Mediation After Model Fitting
-Version: 0.3.8
+Version: 0.3.8.2
 Authors@R:
     c(person(given = "Shu Fai",
            family = "Cheung",
@@ -65,4 +65,4 @@ Depends:
     R (>= 3.5.0)
 LazyData: true
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

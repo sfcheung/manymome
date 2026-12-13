@@ -25,6 +25,7 @@
   facet_grid_args = list(as.table = FALSE, labeller = "label_both"),
   digits = 4,
   keep_wlevels_order = NULL,
+  legend_value = c("value", "label"),
   ...
 )
 }
@@ -169,6 +170,19 @@ to \code{FALSE} to revert to the old
 behavior (pre 0.3.3.4). If \code{NULL},
 the default, it will be determined
 internally.}
+
+\item{legend_value}{How different
+lines are labelled. If \code{"value"},
+then the actual values are used
+if they are grouped by only one
+moderator. If \code{"label"}, then the
+labels of the levels (e.g., \code{"Mean"}
+or \code{"M+1.0SD"}) will be used. Therefore,
+two levels will be considered the
+same if they are both "means," even
+if their values are different.
+Ignore of they are grouped by more than
+one moderator.}
 
 \item{...}{Additional arguments.
 Ignored.}

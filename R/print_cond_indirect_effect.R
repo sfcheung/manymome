@@ -195,8 +195,6 @@ print.cond_indirect_effects <- function(x, digits = 3,
                                         level = .95,
                                         se_ci = TRUE,
                                         ...) {
-  # TODO:
-  # - Support cases with both moderators and groups.
   fit_type <- tryCatch(cond_indirect_check_fit(attr(x, "fit")),
                        error = function(e) e)
   if (inherits(fit_type, "error")) {
@@ -246,7 +244,7 @@ print.cond_indirect_effects <- function(x, digits = 3,
   print_original_se <- FALSE
   if (!has_ci &&
       !has_m &&
-      !has_groups &&
+      # !has_groups &&
       has_wlevels &&
       !standardized_x &&
       !standardized_y &&
@@ -280,129 +278,6 @@ print.cond_indirect_effects <- function(x, digits = 3,
     } else {
       path <- paste(x0, "->", y0)
     }
-  # # TODO:
-  # # - The following lines will be removed in the future
-  # out <- lapply(x, format_numeric, digits = digits)
-  # if (has_ci) {
-  #     Sig <- ifelse((x$CI.lo > 0) | (x$CI.hi < 0), "Sig", "")
-  #     i <- which(names(out) == "CI.hi")
-  #     j <- length(out)
-  #     out <- c(out[1:i], list(Sig = Sig), out[(i + 1):j])
-  #     if ((ci_type == "boot") && pvalue) {
-  #         boot_p <- sapply(attr(x, "full_output"), function(x) x$boot_p)
-  #         boot_p <- unname(boot_p)
-  #         boot_p1 <- sapply(boot_p, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = pvalue_digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         i <- which(names(out) == "Sig")
-  #         j <- length(out)
-  #         out <- c(out[1:i], list(pvalue = boot_p1), out[(i + 1):j])
-  #       }
-  #     if (se) {
-  #         ind_se <- sapply(attr(x, "full_output"), function(x) x[[se_name]])
-  #         ind_se <- unname(ind_se)
-  #         ind_se <- sapply(ind_se, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         i <- which(names(out) == "Sig")
-  #         j <- length(out)
-  #         out <- c(out[1:i], list(SE = ind_se), out[(i + 1):j])
-  #       }
-  #   }
-  # if (!has_ci &&
-  #     !has_m &&
-  #     !has_groups &&
-  #     has_wlevels &&
-  #     !standardized_x &&
-  #     !standardized_y &&
-  #     has_original_se) {
-  #     # OLS or Wald SE
-  #     # Moderation only
-  #     print_original_se <- TRUE
-  #     # t or Wald SE, CI, and p-values
-  #     # TODO: Support multiple-group models
-  #     out_original <- list()
-  #     if (se) {
-  #         out_se <- unname(se_out$se)
-  #         out_se <- sapply(out_se, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         out_original <- c(out_original,
-  #                           list(SE = out_se))
-  #       }
-  #     if (pvalue) {
-  #         out_stat <- unname(se_out$stat)
-  #         out_stat <- sapply(out_stat, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         out_p <- unname(se_out$p)
-  #         out_p <- sapply(out_p, function(xx) {
-  #                       if (!is.na(xx)) {
-  #                           return(formatC(xx, digits = pvalue_digits, format = "f"))
-  #                         } else {
-  #                           return("NA")
-  #                         }
-  #                     })
-  #         out_sig0 <- as.character(unname(se_out$sig))
-  #         out_sig <- tryCatch(format_stars(out_sig0),
-  #                             error = function(e) e)
-  #         if (inherits(out_sig, "error")) {
-  #             out_sig <- out_sig0
-  #           }
-  #         out_original <- c(out_original,
-  #                           list(Stat = unname(out_stat),
-  #                                pvalue = unname(out_p),
-  #                                Sig = unname(out_sig)))
-  #       }
-  #     if (se_ci) {
-  #         out_cilo <- unname(se_out$cilo)
-  #         out_cihi <- unname(se_out$cihi)
-  #         out_cilo <- sapply(out_cilo, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         out_cihi <- sapply(out_cihi, function(xx) {
-  #             if (!is.na(xx)) {
-  #                 return(formatC(xx, digits = digits, format = "f"))
-  #               } else {
-  #                 return("NA")
-  #               }
-  #           })
-  #         out_original <- c(out_original,
-  #                           list(`CI.lo` = out_cilo,
-  #                                `CI.hi` = out_cihi))
-  #       }
-  #     rownames(out_original) <- NULL
-  #     i <- which(names(out) == "ind")
-  #     j <- length(out)
-  #     out <- c(out[1:i], out_original, out[(i + 1):j])
-  #   }
-  # # Drop the component column if the model has no mediator
-  # if (!has_m) {
-  #     i <- which(names(out) %in% names(x_i$components))
-  #     if (length(i) > 0) {
-  #         out <- out[-i]
-  #       }
-  #   }
   out1 <- as.data.frame(x,
                         digits = digits,
                         add_sig = TRUE,
@@ -626,6 +501,25 @@ print.cond_indirect_effects <- function(x, digits = 3,
               "conditional on",
               tmp), exdent = 3), sep = "\n")
         }
+      if (has_groups && has_wlevels) {
+        group_method <- attr(wlevels, "group_method")[1]
+        if (!is.null(group_method)) {
+          cat(" ")
+          if (group_method == "separate") {
+            tmp <- paste(
+                    "- The moderator values are computed separately",
+                    "in each group."
+                  )
+          }
+          if (group_method == "weighted_average") {
+            tmp <- paste(
+                    "- The moderator values are computed based on",
+                    "weighted means across groups."
+                  )
+          }
+          cat(strwrap(tmp, exdent = 3), sep = "\n")
+        }
+      }
       tmp <- paste("\n - Call",
                    sQuote("print_all_cond_indirect_effects()"),
                    " to print the detailed outputs of all levels."
@@ -740,7 +634,7 @@ as.data.frame.cond_indirect_effects <- function(x,
   print_original_se <- FALSE
   if (!has_ci &&
       !has_m &&
-      !has_groups &&
+      # !has_groups &&
       has_wlevels &&
       !standardized_x &&
       !standardized_y &&
@@ -821,7 +715,7 @@ as.data.frame.cond_indirect_effects <- function(x,
     }
   if (!has_ci &&
       !has_m &&
-      !has_groups &&
+      # !has_groups &&
       has_wlevels &&
       !standardized_x &&
       !standardized_y &&
@@ -830,7 +724,6 @@ as.data.frame.cond_indirect_effects <- function(x,
       # Moderation only
       print_original_se <- TRUE
       # t or Wald SE, CI, and p-values
-      # TODO: Support multiple-group models
       out_original <- list()
       if (se) {
           out_se <- unname(se_out$se)

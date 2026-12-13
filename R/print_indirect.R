@@ -286,7 +286,7 @@ print.indirect <- function(x,
     print_original_se <- FALSE
     if (!has_ci &&
         !has_m &&
-        !has_groups &&
+        # !has_groups &&
         !standardized_x &&
         !standardized_y &&
         has_original_se) {
