@@ -1,6 +1,6 @@
 # Changelog
 
-## manymome 0.3.8.2
+## manymome 0.3.8.3
 
 ### New Features
 
@@ -15,7 +15,7 @@
   [`indirect_i()`](https://sfcheung.github.io/manymome/reference/indirect_i.md),
   have fully supported multigroup models with moderators since version
   0.2.1. This update is for the preparation of the levels of values for
-  the moderators.) (0.3.8.2)
+  the moderators.) (0.3.8.2, 0.3.8.3)
 
 ### Miscellaneous
 
