@@ -92,10 +92,18 @@ test_that("[.wlevels", {
                      sort(c(w1 = "numeric", gp = "categorical", w4 = "numeric")[2]))
 
     # Check w_levels
-    expect_identical(attr(out_mm_1[c(1, 5, 7), c(4, 2, 3)], "wlevels"),
-                     attr(out_mm_1, "wlevels")[c(1, 5, 7), ])
-    expect_identical(attr(out_mm_1[rownames(out_mm_1)[c(1, 5, 7)], c(4, 2, 3)], "wlevels"),
-                     attr(out_mm_1, "wlevels")[c(1, 5, 7), ])
+    tmp1 <- attr(out_mm_1[c(1, 5, 7), c(4, 2, 3)], "wlevels")
+    tmp2 <- attr(out_mm_1, "wlevels")[c(1, 5, 7), ]
+    rownames(tmp1) <- NULL
+    rownames(tmp2) <- NULL
+    expect_identical(tmp1,
+                     tmp2)
+    tmp1 <- attr(out_mm_1[rownames(out_mm_1)[c(1, 5, 7)], c(4, 2, 3)], "wlevels")
+    tmp2 <- attr(out_mm_1, "wlevels")[c(1, 5, 7), ]
+    rownames(tmp1) <- NULL
+    rownames(tmp2) <- NULL
+    expect_identical(tmp1,
+                     tmp2)
 
     # Check drop
     expect_equal(out_mm_1[, 1],

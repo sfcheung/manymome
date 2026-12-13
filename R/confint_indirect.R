@@ -227,7 +227,7 @@ confint.indirect <- function(
     has_wlevels <- !is.null(object$wvalues)
     if (!has_ci &&
         !has_m &&
-        !has_groups &&
+        # !has_groups &&
         has_wlevels &&
         !standardized_x &&
         !standardized_y &&

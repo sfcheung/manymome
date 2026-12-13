@@ -131,6 +131,7 @@ NULL
         }
       i_out <- match(rownames(out), rownames(x))
       wlevels_out <- attr(x, "wlevels")[i_out, , drop = FALSE]
+      rownames(wlevels_out) <- NULL
       attr(out, "wlevels") <- wlevels_out
       w_type_x <- attr(x, "w_type")
       if (length(w_type_x) == 1) {
@@ -138,6 +139,13 @@ NULL
         } else {
           attr(out, "w_type") <- w_type_x[wvars_out]
         }
+
+      # For multigroup
+
+      attr(out, "group_numbers") <- attr(out, "group_numbers")[i]
+      attr(out, "group_labels") <- attr(out, "group_labels")[i]
+      attr(out, "rownames_raw") <- attr(out, "rownames_raw")[i]
+
       class0 <- class(out)
       class0 <- class0[!(class0 %in% "wlevels")]
       class(out) <- c("wlevels", class0)

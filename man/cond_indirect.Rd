@@ -74,6 +74,7 @@ cond_indirect_effects(
   ci_type = NULL,
   boot_type = c("perc", "bc"),
   groups = NULL,
+  group_method = c("separate", "weighted_average", "implied"),
   wlevels_not_found = c("warn", "error", "ignore"),
   ...
 )
@@ -140,6 +141,7 @@ cond_effects(
   ci_type = NULL,
   boot_type = c("perc", "bc"),
   groups = NULL,
+  group_method = c("separate", "weighted_average", "implied"),
   wlevels_not_found = c("warn", "error", "ignore"),
   ...
 )
@@ -479,6 +481,27 @@ the \link[lavaan:lavaan-class]{lavaan::lavaan} object.
 Used only when the number of
 groups is greater than one. Default
 is \code{NULL}.}
+
+\item{group_method}{How means,
+standard deviations, and percentiles
+are computed for multigroup models.
+If \code{"separate"}, then they are computed
+using only data in the selected group.
+Therefore, the mean of a moderator
+can be different across groups.
+If \code{"weighted_average"}, then
+the sample size weighted average of
+these statistics will be used.
+Therefore, the mean of a moderator
+will be the same regardless of the
+group selected. When computing the
+weighted averages, it will always use
+all the groups, regardless of \code{group}.
+If \code{"implied"}, the model implied
+means and standard deviations will
+be used. This method is not yet
+supported, but included as one possible
+value for now.}
 
 \item{wlevels_not_found}{How to handle
 variables in \code{wlevels} not found in

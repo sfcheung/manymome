@@ -29,15 +29,19 @@ lav_df_residual <- function(object) {
 #' @noRd
 
 est_vcov_list <- function(est_vcov,
-                          est) {
+                          est,
+                          group = NULL) {
     if (is.list(est_vcov)) {
         if (!inherits(est_vcov[[1]], "lavaan.matrix.symmetric")) {
             # Assume it is a vcov from lm
             return(est_vcov)
           }
       }
-    # TODO: Handle multiple-group models
     est$est_labels <- lavaan::lav_partable_labels(est)
+    if (!is.null(group)) {
+      gp_select <- est$group == group
+      est <- est[gp_select, , drop = FALSE]
+    }
     vcov_names <- colnames(est_vcov)
     # TODO: Support intercept
     tmpfct <- function(yi) {

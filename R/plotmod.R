@@ -201,6 +201,19 @@
 #' the default, it will be determined
 #' internally.
 #'
+#' @param legend_value How different
+#' lines are labelled. If `"value"`,
+#' then the actual values are used
+#' if they are grouped by only one
+#' moderator. If `"label"`, then the
+#' labels of the levels (e.g., `"Mean"`
+#' or `"M+1.0SD"`) will be used. Therefore,
+#' two levels will be considered the
+#' same if they are both "means," even
+#' if their values are different.
+#' Ignore of they are grouped by more than
+#' one moderator.
+#'
 #' @param ... Additional arguments.
 #' Ignored.
 #'
@@ -300,27 +313,64 @@ plot.cond_indirect_effects <- function(
                                                    labeller = "label_both"),
                             digits = 4,
                             keep_wlevels_order = NULL,
+                            legend_value = c("value", "label"),
                             ...
                     ) {
-    has_groups <- cond_indirect_effects_has_groups(x)
-    has_wlevels <- cond_indirect_effects_has_wlevels(x)
-    if (has_wlevels && has_groups) {
-        stop("Objects with both wlevels and groups not yet supported")
-      }
+    legend_value <- match.arg(legend_value)
     output <- x
-    if (has_groups) {
-        tmp <- group_labels_and_numbers_cond(output)
-        group_labels <- tmp$label
-        group_numbers <- tmp$number
-        w_label <- ifelse(w_label == "Moderator(s)",
-                          "Group",
-                          w_label)
-      } else {
-        group_labels <- NULL
-        group_numbers <- NULL
-      }
+
+    # ==== Collect object attributes ====
+
+    has_groups <- cond_indirect_effects_has_groups(x)
     fit <- attr(output, "fit")
     fit_type <- cond_indirect_check_fit(fit)
+    if (has_groups && fit_type %in% c("lavaan", "lavaan.mi")) {
+      group_variable <- lavaan::lavTech(
+                          fit,
+                          "group"
+                        )
+    } else {
+      group_variable <- NULL
+    }
+    has_wlevels <- cond_indirect_effects_has_wlevels(x)
+    group_labels <- NULL
+    group_numbers <- NULL
+    single_group <- FALSE
+    if (has_groups) {
+      # Ignore group if only one group
+      tmp <- group_labels_and_numbers_cond(output)
+      group_labels <- tmp$label
+      group_numbers <- tmp$number
+      if (length(group_numbers) == 1L) {
+        has_groups <- FALSE
+        single_group <- TRUE
+      } else {
+        single_group <- FALSE
+      }
+    }
+
+    # ==== Set w_label ====
+
+    if (has_groups) {
+        if (!has_wlevels) {
+          w_label <- ifelse(w_label == "Moderator(s)",
+                            c(group_variable, "Group")[1],
+                            w_label)
+        } else {
+          if (is.null(facet_grid_cols) && is.null(facet_grid_rows)) {
+            w_label <- ifelse(w_label == "Moderator(s)",
+                              "Group / Moderator(s)",
+                              w_label)
+          } else {
+            w_label <- ifelse(w_label == "Moderator(s)",
+                              "Moderator(s)",
+                              w_label)
+          }
+        }
+      }
+
+    # ==== Check latent variables ====
+
     tmp <- cond_indirect_effects_has_x_y(x)
     x_latent <- tmp$x_latent
     y_latent <- tmp$y_latent
@@ -333,6 +383,9 @@ plot.cond_indirect_effects <- function(
     if ((x_method == "percentile") && isTRUE(x_latent)) {
         stop("x_method cannot be 'percentile' if x is a latent variable.")
       }
+
+    # ==== Fix graph_type ====
+
     graph_type <- match.arg(graph_type)
     graph_type_original <- graph_type
     if (has_groups && graph_type == "default") {
@@ -340,6 +393,9 @@ plot.cond_indirect_effects <- function(
         #         "Changed graph_type to 'tumble'.")
         graph_type <- "tumble"
       }
+
+    # ==== Collect full_output ====
+
     full_output <- attr(output, "full_output")
     full_output_1 <- full_output[[1]]
     x <- full_output_1$x
@@ -348,6 +404,9 @@ plot.cond_indirect_effects <- function(
     if (!is.null(m)) {
         stop("The plot method does not support indirect effects.")
       }
+
+    # ==== Fix wlevels ====
+
     if (has_wlevels) {
         wlevels <- attr(output, "wlevels")
         if (fit_type == "lm") {
@@ -355,13 +414,28 @@ plot.cond_indirect_effects <- function(
           }
         w_names <- colnames(wlevels)
       }
+
+    # ==== Extract stored data ====
+
     # mf0 is a list of datasets for multiple group models
     # TODO:
     # - Add support for paths involving latent variables
+    # mf0 always has all groups here
     mf0 <- switch(fit_type,
                   lavaan = lavaan::lavInspect(fit, "data"),
                   lavaan.mi = lav_data_used(fit, drop_colon = FALSE),
                   lm = merge_model_frame(fit))
+    # mf0 should only have the selected groups
+    if (single_group) {
+      # If single group, process as no group
+      mf0 <- mf0[[group_labels]]
+    } else if (has_groups) {
+      mf0 <- mf0[group_labels]
+    }
+    # From here onwards, mf0 only has the selected group(s)
+
+    # ==== Use implied stats ====
+
     if (has_groups && use_implied_stats) {
         fit_implied_stats <- lavaan::lavInspect(fit, "implied")
         fit_implied_stats <- fit_implied_stats[names(mf0)]
@@ -370,6 +444,9 @@ plot.cond_indirect_effects <- function(
                       implied = fit_implied_stats,
                       SIMPLIFY = FALSE)
       }
+
+    # ==== Dummy data for latent variables ====
+
     # Add fill-in data if latent variables are present.
     # The covariance structure with observed variables is not maintained but
     # this is not an issue because only univariate means and SDs are used.
@@ -390,23 +467,43 @@ plot.cond_indirect_effects <- function(
                                  mean_lv = mean_lv)
           }
       }
+
+    # ==== Extract stored fit objects ====
+
     fit_list <- switch(fit_type,
                        lavaan = lm_from_lavaan_list(fit),
                        lavaan.mi = lm_from_lavaan_list(fit),
                        lm = fit)
+    # fit_list should only have the selected groups
+    if (single_group) {
+      # If single group, process as no group
+      fit_list <- fit_list[[group_labels]]
+    } else if (has_groups) {
+      fit_list <- fit_list[group_labels]
+    }
     if ((fit_type == "lm") && !inherits(fit_list, "lm_list")) {
         fit_list <- lm2list(fit_list)
       }
-    # dat0 <- switch(fit_type,
-    #               lavaan = lavaan::lavInspect(fit, "data"),
-    #               lavaan.mi = lav_data_used(fit, drop_colon = FALSE),
-    #               lm = merge_model_frame(fit))
+
+    # dat0 should only have the selected groups
     dat0 <- mf0
+
+    # ==== x numeric? ====
+
+    # TODO:
+    # - x is never checked?
     x_numeric <- TRUE
     if (!x_numeric) {
         stop("x variable must be a numeric variable.")
       }
+
+    # ==== x_levels_list: For compute x-axis values ====
+
     if (graph_type == "default") {
+
+        # ==== default ====
+
+        # Default is never used if has_groups
         x_levels <- gen_levels(mf0[, x],
                               method = x_method,
                               from_mean_in_sd = x_from_mean_in_sd,
@@ -417,6 +514,10 @@ plot.cond_indirect_effects <- function(
         x_levels_list <- replicate(nrow(wlevels), x_levels, simplify = FALSE)
       }
     if (graph_type == "tumble") {
+
+        # ==== tumble ====
+
+        # x_subsets have length equal to the number of rows in wlevels
         if (has_wlevels && !has_groups) {
             x_subsets <- lapply(split(wlevels, seq_len(nrow(wlevels))),
                                 x_for_wlevels,
@@ -428,9 +529,28 @@ plot.cond_indirect_effects <- function(
                             })
           }
         if (has_wlevels && has_groups) {
-            # TODO
-            # - Support objects with both wlevels and groups.
-          }
+
+          # ==== has_wlevels && has_groups ====
+
+          wlevels_splitted <- split(wlevels, seq_len(nrow(wlevels)))
+          wlevels_group_numbers <- attr(wlevels, "group_numbers")
+          wlevels_group_labels <- attr(wlevels, "group_labels")
+          # Use tumble for within-group moderator only if explicitly requested
+          band_tmp <- switch(
+            graph_type_original,
+            default = 1,
+            tumble = .16
+          )
+          x_subsets <- mapply(
+            x_for_wlevels,
+            wlevels_i = wlevels_splitted,
+            mf = mf0[wlevels_group_labels],
+            MoreArgs = list(
+              x = x,
+              band = band_tmp
+            )
+          )
+        }
         x_levels_list <- lapply(x_subsets,
                                 gen_levels,
                                 method = x_method,
@@ -440,10 +560,16 @@ plot.cond_indirect_effects <- function(
                                 sd_to_percentiles = x_sd_to_percentiles,
                                 percentiles = x_percentiles)
       }
+
+    # ==== Create plot dfs ====
+
     x_levels_m <- do.call(rbind, x_levels_list)
     plot_df_xstart <- data.frame(x = x_levels_m[, 1])
     plot_df_xend <- data.frame(x = x_levels_m[, 2])
     if (has_groups) {
+
+        # ==== has_groups ====
+
         # mf2 has rows equal to ngroups
         mf2 <- lapply(dat0, function(xx) {
                     data.frame(lapply(as.data.frame(xx), sum_col),
@@ -453,7 +579,20 @@ plot.cond_indirect_effects <- function(
                     xx[, -(which(colnames(xx) %in% c(x)))]
                   })
         mf2 <- do.call(rbind, mf2)
+        if (has_wlevels) {
+
+          # ==== has_groups && has_wlevels ====
+
+          mf2 <- mf2[wlevels_group_labels, , drop = FALSE]
+          mf2 <- mf2[, -(which(colnames(mf2) %in% c(x, w_names)))]
+          mf2[group_variable] <- output$Group
+          rownames(mf2) <- NULL
+        }
       } else {
+
+        # ==== has_wlevels ====
+
+        # Compute summary statistics for all columns
         # mf2 has one single row
         # TO-THINK:
         # - Maybe we can use different values of other variables
@@ -461,16 +600,25 @@ plot.cond_indirect_effects <- function(
                           check.names = FALSE)
         mf2 <- mf2[, -(which(colnames(mf2) %in% c(x, w_names)))]
       }
-    if (has_groups) {
+
+    # ==== Finalize plot dfs ====
+
+    if (has_groups && !has_wlevels) {
         plot_df_xstart <- cbind(plot_df_xstart, mf2)
         plot_df_xend <- cbind(plot_df_xend, mf2)
-      } else {
+      } else if (!has_groups && has_wlevels) {
+        plot_df_xstart <- cbind(plot_df_xstart, wlevels, mf2)
+        plot_df_xend <- cbind(plot_df_xend, wlevels, mf2)
+      } else if (has_groups && has_wlevels) {
         plot_df_xstart <- cbind(plot_df_xstart, wlevels, mf2)
         plot_df_xend <- cbind(plot_df_xend, wlevels, mf2)
       }
     colnames(plot_df_xstart)[1] <- x
     colnames(plot_df_xend)[1] <- x
-    if (has_groups) {
+    if (has_groups && !has_wlevels) {
+
+        # ==== has_groups ====
+
         plot_df_xstart_i <- split(plot_df_xstart,
                                   seq_len(nrow(plot_df_xstart)),
                                   drop = FALSE)
@@ -485,7 +633,28 @@ plot.cond_indirect_effects <- function(
                                   object = fit_list,
                                   newdata = plot_df_xend_i,
                                   MoreArgs = list(x = x, y = y, m = m))
+      } else if (has_groups && has_wlevels) {
+
+        # ==== has_groups && has_wlevels ====
+
+        plot_df_xstart_i <- split(plot_df_xstart,
+                                  seq_len(nrow(plot_df_xstart)),
+                                  drop = FALSE)
+        plot_df_xend_i <- split(plot_df_xend,
+                                seq_len(nrow(plot_df_xend)),
+                                drop = FALSE)
+        plot_df_xstart[, y] <- mapply(stats::predict,
+                                  object = fit_list[wlevels_group_labels],
+                                  newdata = plot_df_xstart_i,
+                                  MoreArgs = list(x = x, y = y, m = m))
+        plot_df_xend[, y] <- mapply(stats::predict,
+                                  object = fit_list[wlevels_group_labels],
+                                  newdata = plot_df_xend_i,
+                                  MoreArgs = list(x = x, y = y, m = m))
       } else {
+
+        # ==== has_wlevels ====
+
         plot_df_xstart[, y] <- stats::predict(fit_list,
                                               x = x, y = y, m = m,
                                               newdata = plot_df_xstart)
@@ -497,26 +666,48 @@ plot.cond_indirect_effects <- function(
     if (missing(x_label)) x_label <- x
     if (missing(y_label)) y_label <- y
 
+    # ==== Standardized? ====
+
     x_standardized <- full_output_1$standardized_x
     y_standardized <- full_output_1$standardized_y
 
     if (x_standardized || y_standardized) {
+
+        # ==== Standardized x & y ====
+
         implied_stats <- switch(fit_type,
                           lavaan = lavaan::lavInspect(fit, "implied"),
                           lavaan.mi = lav_implied_all(fit),
                           lm = lm2ptable(fit)$implied_stats)
         if (has_latent) {
+
+            # ==== latent variables ====
+
             # Cannot use "cov.all" because we also need the mean vectors.
             # numeric(0) if an element is not present.
             cov_lv <- lavaan::lavInspect(fit, "cov.lv")
             mean_lv <- lavaan::lavInspect(fit, "mean.lv")
             if (has_groups) {
+
+                # ==== has_groups ====
+
+                # TODO:
+                # - Support has_groups && has_wlevels
+                if (has_wlevels) {
+
+                  # ==== has_groups && has_wlevels ====
+
+                  stop("Does not yet support latent variables + multigroup + standardization.")
+                }
                 implied_stats <- mapply(add_lv_implied,
                                    implied_stats = implied_stats,
                                    cov_lv = cov_lv,
                                    mean_lv = mean_lv,
                                    SIMPLIFY = FALSE)
               } else {
+
+                # ==== has_wlevels ====
+
                 implied_stats <- add_lv_implied(
                                    implied_stats = implied_stats,
                                    cov_lv = cov_lv,
@@ -525,7 +716,21 @@ plot.cond_indirect_effects <- function(
           }
       }
     if (x_standardized) {
+
+        # ==== Standardized x ====
+
         if (has_groups) {
+
+            # ==== has_groups ====
+
+            # TODO:
+            # - Support has_groups && has_wlevels
+            if (has_wlevels) {
+
+              # ==== has_groups && has_wlevels ====
+
+              stop("Does not yet support multigroup + standardization.")
+            }
             # x_sd and x_mean are vectors if ngroups > 1
             group_labels <- names(fit_list)
             implied_stats <- implied_stats[group_labels]
@@ -538,6 +743,9 @@ plot.cond_indirect_effects <- function(
                         out
                       })
           } else {
+
+            # ==== has_wlevels ====
+
             x_sd <- sqrt(implied_stats$cov[x, x])
             x_mean <- implied_stats$mean[x]
             if (is.null(x_mean)) x_mean <- 0
@@ -546,7 +754,21 @@ plot.cond_indirect_effects <- function(
         plot_df_xend[, x] <- (plot_df_xend[, x] - x_mean) / x_sd
       }
     if (y_standardized) {
+
+        # ==== Standardized y ====
+
         if (has_groups) {
+
+            # ==== has_groups ====
+
+            # TODO:
+            # - Support has_groups && has_wlevels
+            if (has_wlevels) {
+
+              # ==== has_groups && has_wlevels ====
+
+              stop("Does not yet support multigroup + standardization.")
+            }
             # y_sd and y_mean are vectors if ngroups > 1
             group_labels <- names(fit_list)
             implied_stats <- implied_stats[group_labels]
@@ -559,6 +781,9 @@ plot.cond_indirect_effects <- function(
                         out
                       })
           } else {
+
+            # ==== has_wlevels ====
+
             y_sd <- sqrt(implied_stats$cov[y, y])
             y_mean <- implied_stats$mean[y]
             if (is.null(y_mean)) y_mean <- 0
@@ -566,6 +791,8 @@ plot.cond_indirect_effects <- function(
         plot_df_xstart[, y] <- (plot_df_xstart[, y] - y_mean) / y_sd
         plot_df_xend[, y] <- (plot_df_xend[, y] - y_mean) / y_sd
       }
+
+    # ==== Annotation ====
 
     cap_txt <- NULL
     if (!is.null(m)) {
@@ -594,15 +821,24 @@ plot.cond_indirect_effects <- function(
             title <- "Conditional Effects"
           }
       }
-    if (has_groups) {
+    if (has_groups && !has_wlevels) {
         plot_df_xstart$wlevels <- group_labels
         plot_df_xend$wlevels <- group_labels
+      } else if (has_groups && has_wlevels) {
+        plot_df_xstart$wlevels <- rownames(wlevels)
+        plot_df_xend$wlevels <- rownames(wlevels)
       } else {
         plot_df_xstart$wlevels <- rownames(wlevels)
         plot_df_xend$wlevels <- rownames(wlevels)
       }
+
+    # ==== plot_df ====
+
     plot_df <- rbind(plot_df_xstart, plot_df_xend)
     # Fix the order of the levels
+
+    # ==== wlevels order ====
+
     if (is.null(keep_wlevels_order)) {
       tmp <- unique(plot_df$wlevels)
       if (is.unsorted(tmp)) {
@@ -611,6 +847,11 @@ plot.cond_indirect_effects <- function(
         keep_wlevels_order <- FALSE
       }
     }
+    if (has_groups && has_wlevels) {
+      # TODO:
+      # - Support has_groups && has_wlevels
+      keep_wlevels_order <- TRUE
+    }
     if (!is.null(plot_df$wlevels) &&
         keep_wlevels_order) {
       plot_df$wlevels <- factor(
@@ -618,8 +859,15 @@ plot.cond_indirect_effects <- function(
         levels = unique(as.character(rev(plot_df$wlevels)))
       )
     }
+
+    # ==== grid set? ====
+
     if (is.null(facet_grid_cols) &&
         is.null(facet_grid_rows)) {
+
+        # ==== No grid ====
+
+        # Support has_groups && has_wlevels
         p <- ggplot2::ggplot() +
               ggplot2::geom_point(ggplot2::aes(x = .data[[x]],
                                               y = .data[[y]],
@@ -634,20 +882,63 @@ plot.cond_indirect_effects <- function(
                     colour = plot_df_xstart$wlevels
                   ), linewidth = line_width)
       } else {
+
+        # ==== grid set ====
+
         if (!is.null(facet_grid_cols)) {
-            if (!all(facet_grid_cols %in% w_names)) {
+          # ==== Check facet_grid_cols ====
+            if (!all(facet_grid_cols %in% c(w_names, group_variable))) {
                 stop("'facet_grid_cols' must be among the moderators.")
               }
           }
         if (!is.null(facet_grid_rows)) {
-            if (!all(facet_grid_rows %in% w_names)) {
+          # ==== Check facet_grid_rows ====
+            if (!all(facet_grid_rows %in% c(w_names, group_variable))) {
                 stop("'facet_grid_rows' must be among the moderators.")
               }
           }
-        w_names_in <- setdiff(w_names, union(facet_grid_cols, facet_grid_rows))
+        if (has_groups && has_wlevels) {
+          # ==== has_groups && has_wlevels ====
+          if (!identical(unname(c(facet_grid_rows, facet_grid_cols)), group_variable)) {
+            stop("For multigroup models with moderator(s), only support setting ",
+                 "facet_grid_cols or facet_grid_cols to the grouping variable.")
+          }
+        }
+
+        # ==== Set w's not in rows/cols ====
+
+        w_names_in <- setdiff(c(w_names, group_variable), union(facet_grid_cols, facet_grid_rows))
         if (length(w_names_in) == 0) {
             w_names_in <- NULL
           }
+        if (has_groups && has_wlevels) {
+          # ==== has_groups && has_wlevels ====
+          # TODO:
+          # - Support has_groups && has_wlevels with 2+ moderators
+          if (length(w_names_in) != 1) {
+            stop("For multigroup models, facet_grid_* only support one moderator for now.")
+          }
+          # Only one moderator left
+          if (w_label %in% c("Moderator(s)", "Group / Moderator(s)")) {
+            w_label <- w_names_in
+          }
+          if (legend_value == "label") {
+            # TODO:
+            # - Support more than one moderator when has_groups && has_wlevels
+            tmp1 <- attr(wlevels, "wlevels")[, w_names_in, drop = TRUE]
+            tmp2 <- plot_df_xstart[, w_names_in, drop = TRUE][!duplicated(tmp1)]
+            tmp3 <- factor(
+              tmp1,
+              levels = tmp1[order(tmp2)]
+            )
+            plot_df[, w_names_in] <- tmp3
+            plot_df_xstart[, w_names_in] <- tmp3
+            plot_df_xend[, w_names_in] <- tmp3
+          }
+        }
+
+        # ==== Modify the plot dfs ====
+
         plot_df_tmp <- w_to_numeric(plot_df,
                                     w_names = w_names,
                                     digits = digits)
@@ -660,6 +951,9 @@ plot.cond_indirect_effects <- function(
         plot_df_xstart_end <- plot_df_xstart_tmp
         plot_df_xstart_end[paste0(x, "___end")] <- plot_df_xend_tmp[, x, drop = TRUE]
         plot_df_xstart_end[paste0(y, "___end")] <- plot_df_xend_tmp[, y, drop = TRUE]
+
+        # ==== Generate plot ====
+
         p <- ggplot2::ggplot()
         if (is.null(w_names_in)) {
             # This solution is not ideal. Code duplicated.
@@ -689,6 +983,7 @@ plot.cond_indirect_effects <- function(
                                             linewidth = line_width)
           }
         if (!is.null(facet_grid_cols)) {
+          # ==== facet_grid_cols: Set cols_tmp ====
             cols_tmp <- sapply(facet_grid_cols,
                                function(xx) paste0(".data[[", sQuote(xx, q = FALSE), "]]"))
             cols_tmp <- paste0("quote(ggplot2::vars(",
@@ -698,6 +993,7 @@ plot.cond_indirect_effects <- function(
             cols_tmp <- "NULL"
           }
         if (!is.null(facet_grid_rows)) {
+          # ==== facet_grid_rows: Set rows_tmp ====
             rows_tmp <- sapply(facet_grid_rows,
                               function(xx) paste0(".data[[", sQuote(xx, q = FALSE), "]]"))
             rows_tmp <- paste0("quote(ggplot2::vars(",
@@ -712,6 +1008,8 @@ plot.cond_indirect_effects <- function(
         p <- p + do.call(ggplot2::facet_grid,
                          facet_grid_args_final)
       }
+
+    # ==== Annotations ====
 
     if (note_standardized & !is.null(cap_std)) {
         if (!is.null(cap_txt)) {
