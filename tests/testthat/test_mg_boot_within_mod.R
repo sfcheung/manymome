@@ -565,6 +565,125 @@ if (is_testing()) {
   plot_effect_vs_w(out_one_w_direct_same_moderation)
 }
 
+
+# ---- plot.cond_indirect_effects() ----
+
+mod2_gp_only <-
+"
+m3 ~ m1 + x
+y ~ m2 + m3 + x + w4
+"
+
+fit2_ng <- sem(mod2, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE)
+fit2_gp_only <- sem(mod2_gp_only, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE,
+            group = "gp",
+            group.label = c("gp3", "gp1", "gp2"))
+
+out_1 <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit
+)
+out_1_gp1 <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit,
+  groups = "gp1"
+)
+out_1_gp31 <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit,
+  groups = c(3, 1)
+)
+out_1_gp1_weighted <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit,
+  groups = "gp1",
+  group_method = "weighted_average"
+)
+out_1_gp31_weighted <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit,
+  groups = c(3, 1),
+  group_method = "weighted_average"
+)
+out_1_weighted <- cond_effects(
+  wlevels = c("w4"),
+  x = "x",
+  y = "y",
+  fit = fit,
+  group_method = "weighted_average"
+)
+out_1_ng <- cond_effects(
+  wlevels = c("w3", "w4"),
+  x = "m3",
+  y = "y",
+  fit = fit2_ng
+)
+out_1_gp_only <- cond_effects(
+  x = "m3",
+  y = "y",
+  fit = fit2_gp_only
+)
+
+if (is_testing()) {
+  expect_no_error(plot(out_1_ng))
+  expect_no_error(plot(out_1_ng, graph_type = "tumble"))
+  expect_no_error(plot(out_1_gp_only))
+  expect_no_error(plot(out_1))
+  expect_no_error(plot(out_1_ng, facet_grid_rows = "w3"))
+  expect_no_error(plot(out_1_ng, facet_grid_rows = "w3", graph_type = "tumble"))
+  expect_error(plot(out_1, facet_grid_cols = "w3"))
+  expect_no_error(plot(out_1, facet_grid_cols = "gp"))
+  expect_no_error(plot(out_1, facet_grid_cols = "gp", graph_type = "tumble"))
+  expect_no_error(plot(out_1, facet_grid_cols = "gp", legend_value = "label"))
+  expect_no_error(plot(out_1_weighted, facet_grid_cols = "gp"))
+  expect_no_error(plot(out_1_weighted, facet_grid_rows = "gp"))
+  expect_no_error(plot(out_1_weighted, facet_grid_cols = "gp", graph_type = "tumble"))
+  expect_no_error(plot(out_1_weighted, facet_grid_rows = "gp", graph_type = "tumble"))
+  expect_no_error(plot(out_1_weighted, facet_grid_cols = "gp", legend_value = "label"))
+  expect_no_error(plot(out_1_weighted, facet_grid_rows = "gp", legend_value = "label"))
+  expect_no_error(plot(out_1_gp1))
+  expect_no_error(plot(out_1_gp31))
+  expect_no_error(plot(out_1_gp31_weighted))
+  expect_no_error(plot(out_1_gp31, facet_grid_rows = "gp"))
+  expect_no_error(plot(out_1_gp31, facet_grid_cols = "gp", legend_value = "label"))
+  expect_no_error(plot(out_1_gp31_weighted, facet_grid_rows = "gp"))
+  expect_no_error(plot(out_1_gp31_weighted, facet_grid_cols = "gp", legend_value = "label"))
+} else {
+  plot(out_1_ng)
+  plot(out_1_ng, graph_type = "tumble")
+  plot(out_1_gp_only)
+  plot(out_1)
+  plot(out_1_ng, facet_grid_rows = "w3")
+  plot(out_1_ng, facet_grid_rows = "w3", graph_type = "tumble")
+  expect_error(plot(out_1, facet_grid_cols = "w3"))
+  plot(out_1, facet_grid_cols = "gp")
+  plot(out_1, facet_grid_cols = "gp", graph_type = "tumble")
+  plot(out_1, facet_grid_cols = "gp", legend_value = "label")
+  plot(out_1_weighted, facet_grid_cols = "gp")
+  plot(out_1_weighted, facet_grid_rows = "gp")
+  plot(out_1_weighted, facet_grid_cols = "gp", graph_type = "tumble")
+  plot(out_1_weighted, facet_grid_rows = "gp", graph_type = "tumble")
+  plot(out_1_weighted, facet_grid_cols = "gp", legend_value = "label")
+  plot(out_1_weighted, facet_grid_rows = "gp", legend_value = "label")
+  plot(out_1_gp1)
+  plot(out_1_gp31)
+  plot(out_1_gp31_weighted)
+  plot(out_1_gp31, facet_grid_rows = "gp")
+  plot(out_1_gp31, facet_grid_cols = "gp", legend_value = "label")
+  plot(out_1_gp31_weighted, facet_grid_rows = "gp")
+  plot(out_1_gp31_weighted, facet_grid_cols = "gp", legend_value = "label")
+}
+
 # ---- group_method ----
 
 out2 <- mod_levels_list("w3", "w4", fit = fit2, merge = TRUE)
