@@ -1,4 +1,4 @@
-# manymome 0.3.8.2
+# manymome 0.3.8.3
 
 ## New Features
 
@@ -14,7 +14,8 @@
   multigroup models with moderators
   since version 0.2.1. This update is
   for the preparation of the levels of
-  values for the moderators.) (0.3.8.2)
+  values for the moderators.)
+  (0.3.8.2, 0.3.8.3)
 
 ## Miscellaneous
 
