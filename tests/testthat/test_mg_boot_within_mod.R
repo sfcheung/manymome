@@ -321,3 +321,79 @@ expect_equal(
   chk_to - chk_from,
   ignore_attr = TRUE
 )
+
+# ---- plot_effect_vs_w() ----
+
+# Only support one moderator
+
+mod2_one_w <-
+"
+m3 ~ m1 + x + w3 + x:w3
+y ~ m2 + m3 + x + w4 + w3 + m3:w3
+"
+mod2_gp_only <-
+"
+m3 ~ m1 + x
+y ~ m2 + m3 + x + w4
+"
+
+fit2_one_w <- sem(mod2_one_w, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE,
+            group = "gp",
+            group.label = c("gp3", "gp1", "gp2"))
+fit2_one_w_ng <- sem(mod2_one_w, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE)
+fit2_gp_only <- sem(mod2_gp_only, dat, meanstructure = TRUE, fixed.x = FALSE, baseline = FALSE,
+            group = "gp",
+            group.label = c("gp3", "gp1", "gp2"))
+
+out_one_w <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+out_one_w_ng <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_one_w_ng,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+out_gp_only <- cond_indirect_effects(
+  x = "x",
+  y = "y",
+  m = "m3",
+  fit = fit2_gp_only,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+
+out_one_w_direct <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+out_one_w_ng_direct <- cond_indirect_effects(
+  wlevels = c("w3"),
+  x = "m3",
+  y = "y",
+  fit = fit2_one_w_ng,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+out_gp_only_direct <- cond_indirect_effects(
+  x = "m3",
+  y = "y",
+  fit = fit2_gp_only,
+  sd_from_mean = seq(-3, 3, length.out = 5)
+)
+
+expect_no_error(plot_effect_vs_w(out_one_w))
+expect_no_error(plot_effect_vs_w(out_one_w_ng))
+expect_error(plot_effect_vs_w(out_gp_only))
+
+expect_no_error(plot_effect_vs_w(out_one_w_direct))
+expect_no_error(plot_effect_vs_w(out_one_w_ng_direct))
+expect_error(plot_effect_vs_w(out_gp_only))

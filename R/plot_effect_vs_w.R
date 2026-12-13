@@ -403,7 +403,7 @@ plot_effect_vs_w <- function(object,
     w_type <- attr(wlevels, "w_type")
     has_wlevels <- cond_indirect_effects_has_wlevels(object)
     has_groups <- cond_indirect_effects_has_groups(object)
-    if (ncol(wlevels) > 1) {
+    if (!isTRUE(ncol(wlevels) == 1)) {
         stop("Only an effect with one moderator is supported.")
       }
     if (!((isTRUE(w_type == "numeric")) || is.null(w_type))) {
@@ -417,6 +417,11 @@ plot_effect_vs_w <- function(object,
       }
     wvalue <- wlevels[, w]
     ind <- stats::coef(object)
+    if (has_groups) {
+      Group <- object$Group
+    } else {
+      Group <- NULL
+    }
     has_ci <- "CI.lo" %in% colnames(object)
     se_out <- cond_effects_original_se(object,
                                       level = level,
@@ -425,7 +430,7 @@ plot_effect_vs_w <- function(object,
 
     if (!has_ci &&
         !has_m &&
-        !has_groups &&
+        # !has_groups &&
         has_wlevels &&
         !standardized_x &&
         !standardized_y &&
@@ -441,6 +446,9 @@ plot_effect_vs_w <- function(object,
         ci_upper <- NULL
       }
     datplot <- data.frame(cbind(wvalue, ind, ci_lower, ci_upper))
+    if (has_groups) {
+      datplot$Group <- object$Group
+    }
     datplot <- datplot[order(datplot$wvalue, decreasing = TRUE), ]
     if (is.null(w_label)) {
         w_label <- paste0("Moderator: ", w)
@@ -462,16 +470,28 @@ plot_effect_vs_w <- function(object,
         std_str <- paste0("(", full_output_1$y, " standardized)")
       }
     effect_label <- paste(effect_label, std_str)
-    line_args_final <- utils::modifyList(line_args,
-                         list(linewidth = line_linewidth,
-                              color = line_color))
-    p <- ggplot2::ggplot(data = datplot,
-                         ggplot2::aes(x = wvalue,
-                                      y = ind)) +
-          do.call(ggplot2::geom_line, line_args_final) +
-          ggplot2::xlab(w_label) +
+    if (!has_groups) {
+      line_args_final <- utils::modifyList(line_args,
+                          list(linewidth = line_linewidth,
+                                color = line_color))
+      p <- ggplot2::ggplot(data = datplot,
+                          ggplot2::aes(x = wvalue,
+                                        y = ind)) +
+            do.call(ggplot2::geom_line, line_args_final) +
+            ggplot2::xlab(w_label) +
           ggplot2::ylab(effect_label)
-    if (has_ci) {
+    } else {
+      line_args_final <- utils::modifyList(line_args,
+                          list(linewidth = line_linewidth))
+      p <- ggplot2::ggplot(data = datplot,
+                          ggplot2::aes(x = wvalue,
+                                        y = ind,
+                                        color = Group)) +
+            do.call(ggplot2::geom_line, line_args_final) +
+            ggplot2::xlab(w_label) +
+          ggplot2::ylab(effect_label)
+    }
+    if (has_ci && !has_groups) {
         if (shade_the_band) {
             band_args_final <- utils::modifyList(band_args,
                                 list(mapping = ggplot2::aes(x = wvalue,
@@ -492,6 +512,32 @@ plot_effect_vs_w <- function(object,
             intervals_args_final2 <- utils::modifyList(intervals_args_final,
                                      list(mapping = ggplot2::aes(x = wvalue,
                                                                   y = ci_upper)))
+            p <- p +
+                  do.call(ggplot2::geom_line, intervals_args_final1) +
+                  do.call(ggplot2::geom_line, intervals_args_final2)
+          }
+      } else if (has_ci && has_groups) {
+        if (shade_the_band) {
+            band_args_final <- utils::modifyList(band_args,
+                                list(mapping = ggplot2::aes(x = wvalue,
+                                                            ymin = ci_lower,
+                                                            ymax = ci_upper,
+                                                            fill = Group),
+                                     alpha = band_alpha))
+            p <- p + do.call(ggplot2::geom_ribbon, band_args_final)
+          }
+        if (draw_the_intervals) {
+            intervals_args_final <- utils::modifyList(intervals_args,
+                                     list(linetype = intervals_linetype,
+                                          linewidth = intervals_linewidth))
+            intervals_args_final1 <- utils::modifyList(intervals_args_final,
+                                     list(mapping = ggplot2::aes(x = wvalue,
+                                                                  y = ci_lower,
+                                                                  color = Group)))
+            intervals_args_final2 <- utils::modifyList(intervals_args_final,
+                                     list(mapping = ggplot2::aes(x = wvalue,
+                                                                  y = ci_upper,
+                                                                  color = Group)))
             p <- p +
                   do.call(ggplot2::geom_line, intervals_args_final1) +
                   do.call(ggplot2::geom_line, intervals_args_final2)
